@@ -83,18 +83,8 @@
       "field service software",
       "how to get more customers contractor"
     ],
-    "subreddits": [
-      "smallbusiness",
-      "Contractor",
-      "HVAC",
-      "Plumbing",
-      "lawncare",
-      "pressurewashing",
-      "Roofing",
-      "electricians",
-      "handyman",
-      "EntrepreneurRideAlong"
-    ]
+    "subreddits": [],
+    "note_reddit": "Reddit refuse les flux RSS aux robots (429/404 depuis GitHub) : vide. Remettre des noms pour réessayer."
   },
   "liens": {
     "outils": "https://crescendoconsultation.ca/ca/tools",
