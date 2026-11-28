@@ -1,0 +1,18 @@
+# Toutes les 15 minutes : publie ce qui est arrivé à échéance sur chaque réseau (Composio).
+name: Publier la file
+on:
+  schedule: [{cron: "*/15 * * * *"}]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: publier, cancel-in-progress: false}
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      COMPOSIO_CLE: ${{ secrets.COMPOSIO_CLE }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u publier.py

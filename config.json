@@ -1,0 +1,107 @@
+{
+  "site": "https://crescendoconsultation.ca",
+  "lien_defaut": "https://crescendoconsultation.ca/ca",
+  "concepts_par_jour": 4,
+  "fuseau": "America/Toronto",
+  "heures": [
+    "07:30",
+    "11:45",
+    "16:30",
+    "20:00"
+  ],
+  "plateformes": {
+    "instagram": {
+      "actif": true,
+      "max_jour": 4,
+      "ig_user_id": ""
+    },
+    "facebook": {
+      "actif": true,
+      "max_jour": 4,
+      "page_id": ""
+    },
+    "tiktok": {
+      "actif": true,
+      "max_jour": 4
+    },
+    "youtube": {
+      "actif": true,
+      "max_jour": 4
+    },
+    "x": {
+      "actif": true,
+      "max_jour": 4
+    },
+    "threads": {
+      "actif": true,
+      "max_jour": 4
+    },
+    "pinterest": {
+      "actif": true,
+      "max_jour": 4,
+      "board_id": ""
+    },
+    "gbp": {
+      "actif": true,
+      "max_jour": 1,
+      "location_name": ""
+    },
+    "linkedin": {
+      "actif": false,
+      "max_jour": 2,
+      "note": "Une page LinkedIn rendrait Phil administrateur visible : désactivé (règle comptes persos)."
+    }
+  },
+  "gemini": {
+    "texte": [
+      "gemini-3.5-flash",
+      "gemini-3.1-flash-lite"
+    ],
+    "tts": [
+      "gemini-3.1-flash-tts-preview",
+      "gemini-3.8-flash-lite-tts",
+      "gemini-2.5-flash-preview-tts"
+    ],
+    "voix": "Charon",
+    "consigne_voix": "Read this as a confident, warm North American narrator for a short social video. Natural pace, slight energy on the first sentence, no announcer voice:"
+  },
+  "veille": {
+    "jours": 14,
+    "requetes_youtube": [
+      "HVAC business owner",
+      "plumbing business tips",
+      "cleaning business tips",
+      "landscaping business",
+      "roofing business owner",
+      "home service business",
+      "contractor marketing",
+      "electrician business owner",
+      "pressure washing business",
+      "pest control business",
+      "painting business tips",
+      "handyman business",
+      "field service software",
+      "how to get more customers contractor"
+    ],
+    "subreddits": [
+      "smallbusiness",
+      "Contractor",
+      "HVAC",
+      "Plumbing",
+      "lawncare",
+      "pressurewashing",
+      "Roofing",
+      "electricians",
+      "handyman",
+      "EntrepreneurRideAlong"
+    ]
+  },
+  "liens": {
+    "outils": "https://crescendoconsultation.ca/ca/tools",
+    "soumission": "https://crescendoconsultation.ca/ca/quote-template",
+    "facture": "https://crescendoconsultation.ca/ca/invoice-template",
+    "guides": "https://crescendoconsultation.ca/ca/guides",
+    "prix": "https://crescendoconsultation.ca/ca/pricing"
+  },
+  "retention_medias_jours": 21
+}

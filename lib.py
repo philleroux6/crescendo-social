@@ -1,0 +1,163 @@
+"""Outils communs du studio de contenu Crescendo : Supabase, Gemini, Composio.
+
+Aucun secret dans ce dépôt (il est public) : tout vient de l'environnement.
+  SUPABASE_URL, SUPABASE_SERVICE_KEY   base + stockage (schéma crescendo)
+  GEMINI_API_KEY                       rédaction et voix (niveau gratuit seulement)
+  YOUTUBE_API_KEY                      veille (quota gratuit 10 000 unités/jour)
+  COMPOSIO_CLE                         publication sur les réseaux
+"""
+import json
+import os
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+CONFIG = json.loads((ICI / "config.json").read_text())
+
+
+def env(cle, defaut=None):
+    v = os.environ.get(cle, defaut)
+    if v is None:
+        raise SystemExit(f"Variable manquante : {cle}")
+    return v.strip().strip('"')
+
+
+def http(url, donnees=None, entetes=None, methode=None, delai=120, brut=False):
+    corps = None
+    if donnees is not None:
+        corps = donnees if isinstance(donnees, (bytes, bytearray)) else json.dumps(donnees).encode()
+    req = urllib.request.Request(url, corps, entetes or {}, method=methode)
+    with urllib.request.urlopen(req, timeout=delai) as r:
+        b = r.read()
+        return b if brut else (json.loads(b) if b.strip() else None)
+
+
+# ---------- Supabase (PostgREST, schéma crescendo) ----------
+
+def _sb_entetes(extra=None):
+    cle = env("SUPABASE_SERVICE_KEY")
+    h = {"apikey": cle, "Authorization": f"Bearer {cle}", "Content-Type": "application/json",
+         "Accept-Profile": "crescendo", "Content-Profile": "crescendo"}
+    h.update(extra or {})
+    return h
+
+
+def sb_select(table, requete=""):
+    return http(f"{env('SUPABASE_URL')}/rest/v1/{table}?{requete.replace('+', '%2B')}", entetes=_sb_entetes())
+
+
+def sb_insert(table, lignes, upsert=None):
+    h = _sb_entetes({"Prefer": "return=representation" + (",resolution=merge-duplicates" if upsert else "")})
+    q = f"?on_conflict={upsert}" if upsert else ""
+    return http(f"{env('SUPABASE_URL')}/rest/v1/{table}{q}", lignes, h, "POST")
+
+
+def sb_update(table, filtre, valeurs):
+    h = _sb_entetes({"Prefer": "return=minimal"})
+    return http(f"{env('SUPABASE_URL')}/rest/v1/{table}?{filtre.replace('+', '%2B')}", valeurs, h, "PATCH")
+
+
+def sb_televerser(chemin_distant, fichier, type_mime):
+    """Dépose un fichier dans le seau public « social » et rend son URL publique."""
+    url = env("SUPABASE_URL")
+    cle = env("SUPABASE_SERVICE_KEY")
+    http(f"{url}/storage/v1/object/social/{chemin_distant}", Path(fichier).read_bytes(),
+         {"apikey": cle, "Authorization": f"Bearer {cle}", "Content-Type": type_mime, "x-upsert": "true"}, "POST")
+    return f"{url}/storage/v1/object/public/social/{chemin_distant}"
+
+
+def sb_supprimer(chemins):
+    url = env("SUPABASE_URL")
+    cle = env("SUPABASE_SERVICE_KEY")
+    if chemins:
+        http(f"{url}/storage/v1/object/social", {"prefixes": chemins},
+             {"apikey": cle, "Authorization": f"Bearer {cle}", "Content-Type": "application/json"}, "DELETE")
+
+
+# ---------- Gemini (niveau gratuit : jamais de facturation) ----------
+
+def gemini(prompt, schema=None, modeles=None, temperature=0.9):
+    """Texte (ou JSON si schema) ; essaie les modèles dans l'ordre, attend sur 429/503."""
+    cle = env("GEMINI_API_KEY")
+    modeles = modeles or CONFIG["gemini"]["texte"]
+    corps = {"contents": [{"parts": [{"text": prompt}]}],
+             "generationConfig": {"temperature": temperature}}
+    if schema:
+        corps["generationConfig"].update({"responseMimeType": "application/json", "responseSchema": schema})
+    derniere = None
+    for modele in modeles:
+        for essai in range(3):
+            try:
+                d = http(f"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent",
+                         corps, {"x-goog-api-key": cle, "content-type": "application/json"}, delai=300)
+                texte = "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"])
+                return json.loads(texte) if schema else texte
+            except urllib.error.HTTPError as e:
+                derniere = f"{modele} {e.code} {e.read()[:200]!r}"
+                if e.code in (429, 500, 503) and essai < 2:
+                    time.sleep(20 * (essai + 1))
+                    continue
+                break
+            except (KeyError, json.JSONDecodeError) as e:
+                derniere = f"{modele} réponse illisible : {e}"
+                break
+    raise RuntimeError(f"Gemini indisponible : {derniere}")
+
+
+def gemini_voix(texte, sortie_wav):
+    """Voix off (Charon) ; rend False si aucun quota gratuit ne reste."""
+    import base64
+    import wave
+    cle = env("GEMINI_API_KEY")
+    corps = {"contents": [{"parts": [{"text": CONFIG["gemini"]["consigne_voix"] + "\n\n" + texte}]}],
+             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
+                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": CONFIG["gemini"]["voix"]}}}}}
+    for modele in CONFIG["gemini"]["tts"]:
+        try:
+            d = http(f"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent",
+                     corps, {"x-goog-api-key": cle, "content-type": "application/json"}, delai=300)
+            pcm = base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+            with wave.open(str(sortie_wav), "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
+            return True
+        except Exception as e:  # quota épuisé, modèle absent : on essaie le suivant
+            print(f"  voix {modele} : {str(e)[:120]}")
+    return False
+
+
+# ---------- Composio (même compte que le connecteur de Claude) ----------
+
+def composio(outil, arguments, outil_meta="COMPOSIO_MULTI_EXECUTE_TOOL", delai=600):
+    """Exécute un outil Composio par le serveur MCP, sans session Claude."""
+    if outil_meta == "COMPOSIO_MULTI_EXECUTE_TOOL":
+        params = {"tools": [{"tool_slug": outil, "arguments": arguments}],
+                  "thought": "Publication planifiée du studio de contenu Crescendo."}
+    else:
+        params = arguments
+    corps = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+             "params": {"name": outil_meta, "arguments": params}}
+    brut = http("https://connect.composio.dev/mcp", corps,
+                {"x-consumer-api-key": env("COMPOSIO_CLE"), "Content-Type": "application/json",
+                 "Accept": "application/json, text/event-stream"}, "POST", delai, brut=True).decode()
+    lignes = [l[5:] for l in brut.splitlines() if l.startswith("data:")]
+    d = json.loads(lignes[-1] if lignes else brut)
+    if "error" in d:
+        raise RuntimeError(json.dumps(d["error"])[:500])
+    texte = d["result"]["content"][0]["text"]
+    try:
+        return json.loads(texte)
+    except json.JSONDecodeError:
+        return {"texte": texte}
+
+
+def resultat_composio(rep):
+    """Sort le résultat du premier outil d'un MULTI_EXECUTE, ou lève l'erreur."""
+    data = rep.get("data", rep)
+    res = (data.get("results") or [data])[0]
+    erreur = res.get("error") or (res.get("response") or {}).get("error")
+    if erreur or res.get("successful") is False:
+        raise RuntimeError(json.dumps(erreur or res)[:600])
+    return res.get("response", {}).get("data", res.get("response", res))

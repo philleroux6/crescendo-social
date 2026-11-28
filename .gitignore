@@ -1,0 +1,5 @@
+.env*
+__pycache__/
+sortie/
+*.wav
+*.mp4

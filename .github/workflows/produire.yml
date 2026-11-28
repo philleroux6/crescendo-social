@@ -1,0 +1,35 @@
+# Chaque jour 4 h 10 (Montréal) : veille → rédaction → rendu → planification.
+# Dépôt public = minutes Actions gratuites. Aucun secret dans le code.
+name: Produire le contenu du jour
+on:
+  schedule: [{cron: "10 9 * * *"}]
+  workflow_dispatch:
+    inputs:
+      nombre: {description: "Concepts à produire", default: "4"}
+permissions: {contents: write}
+concurrency: {group: produire, cancel-in-progress: false}
+jobs:
+  produire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pillow && (which ffmpeg || sudo apt-get install -y -qq ffmpeg)
+      - name: Veille
+        run: python -u veille.py
+      - name: Rédaction
+        run: python -u generer.py --nombre "${{ inputs.nombre || '4' }}"
+      - name: Rendu et planification
+        run: python -u rendre.py
+      - name: Garder les horaires actifs (GitHub les coupe après 60 jours sans commit)
+        run: |
+          date -u +%FT%TZ > etat/derniere-production.txt
+          git config user.name "studio" && git config user.email "studio@users.noreply.github.com"
+          git add etat/derniere-production.txt && git commit -qm "Production du $(date -u +%F)" && git push -q || true
