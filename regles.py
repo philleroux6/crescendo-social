@@ -7,7 +7,7 @@ INTERDITS = [
     (r"\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|\(\d{3}\)\s*\d{3}", "numéro de téléphone"),
     (r"\bphil(ippe)?\b|leroux|founder|fondateur", "nom de personne"),
     (r"\bnaxos\b|adele|adèle|ménage qc", "nom d'entreprise cliente"),
-    (r"\$\s?\d[\d,.]*\s?(/|per)\s?(mo|month)|\d+\s?\$\s?/\s?mois", "prix d'abonnement"),
+
     (r"\b(\d+[,\d]*\+?)\s+(businesses|contractors|companies|owners)\s+(use|trust|chose)", "nombre de clients"),
     (r"\bdelve|game[- ]changer|\bunlock|\belevate|\bleverage|supercharge|seamless|revolutioniz|fast-paced world|\bharness|\bempower|tapestry", "mot creux"),
     (r"déménag", "déménagement"),
@@ -31,10 +31,29 @@ def textes_du_post(p):
     return [m for m in morceaux if isinstance(m, str)]
 
 
+# Nos prix (CAD, USD, EUR, engagement annuel) : jamais dans un post. Un montant mensuel d'exemple
+# (« un plombier qui rate $4,800 par mois ») reste permis, sauf s'il parle d'abonnement ou de forfait.
+NOS_PRIX = {"399", "499", "319", "1999", "1,999", "289", "359", "1439", "1,439", "360", "249", "309", "1239", "1,239", "3828", "4788", "3,828", "4,788"}
+MONTANT_MOIS = re.compile(r"\$\s?(\d[\d,.]*)\s?(/|per|a|an)?\s?(mo\b|month)|(\d[\d\s,.]*)\s?\$\s?(/|par)\s?mois", re.I)
+ABONNEMENT = re.compile(r"subscription|abonnement|our plan|the plan|forfait|crescendo costs|costs only", re.I)
+
+
+def prix_abonnement(tout):
+    for m in MONTANT_MOIS.finditer(tout):
+        nombre = (m.group(1) or m.group(4) or "").strip().rstrip(".,").replace(" ", "")
+        voisin = tout[max(0, m.start() - 60):m.end() + 60]
+        if nombre in NOS_PRIX or ABONNEMENT.search(voisin):
+            return m.group(0)
+    return None
+
+
 def verifier(p):
     """Rend la liste des violations (vide = publiable)."""
     fautes = []
     tout = "\n".join(textes_du_post(p))
+    prix = prix_abonnement(tout)
+    if prix:
+        fautes.append(f"prix d'abonnement : « {prix} »")
     for motif, nom in INTERDITS:
         m = re.search(motif, tout, re.I)
         if m:

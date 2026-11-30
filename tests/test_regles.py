@@ -35,3 +35,9 @@ def test_short_propre_et_scenes_lues():
     assert verifier({"type": "short", "accroche": "Plumbers: 2 missed calls", "scenes": scenes}) == []
     sale = scenes + [{"dit": "x", "sous": "Start your free trial", "v": {"t": "accroche", "texte": "x"}}]
     assert any("essai gratuit" in f for f in verifier({"type": "short", "accroche": "x", "scenes": sale}))
+
+
+def test_prix_abonnement_mais_pas_les_exemples():
+    assert any("prix" in f for f in verifier(post(legendes={"x": "Only $399/month"})))
+    assert any("prix" in f for f in verifier(post(legendes={"x": "The subscription is $250 per month"})))
+    assert not any("prix" in f for f in verifier(post(legendes={"x": "A plumber missing two calls loses $4,800 per month"})))

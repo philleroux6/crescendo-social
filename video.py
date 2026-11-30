@@ -50,7 +50,14 @@ def mots_entendus(chemin):
     if _oreille is None:
         from faster_whisper import WhisperModel
         _oreille = WhisperModel("base.en", device="cpu", compute_type="int8")
-    segs, _ = _oreille.transcribe(str(chemin), language="en", word_timestamps=True, beam_size=5)
+    # On passe l'audio déjà décodé (16 kHz) : le décodage de faster-whisper par PyAV casse avec
+    # les versions récentes de PyAV (« open() got an unexpected keyword argument 'metadata_errors' »).
+    import numpy as np
+    pcm, sr = lire_wav(chemin)
+    x = pcm.astype(np.float32) / 32768.0
+    n16 = int(len(x) * 16000 / sr)
+    audio = np.interp(np.linspace(0, len(x) - 1, n16), np.arange(len(x)), x).astype(np.float32)
+    segs, _ = _oreille.transcribe(audio, language="en", word_timestamps=True, beam_size=5)
     return [m for s in segs for m in (s.words or [])]
 
 
