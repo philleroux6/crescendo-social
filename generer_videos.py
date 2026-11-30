@@ -179,13 +179,15 @@ def main():
     if a.longue or dt.date.today().strftime("%A").lower() == CONFIG.get("jour_video_longue", "monday"):
         schema = {"type": "OBJECT", "properties": {"videos": {"type": "ARRAY", "items": VIDEO}}, "required": ["videos"]}
         meilleure = None
-        for essai in range(3):  # Gemini fait souvent trop court : on redemande, on garde la plus longue
+        for essai in range(3):  # trop court ou hors règles : on redemande ; on garde la meilleure
             v = gemini(prompt_longue(yt, liens, recentes), schema)["videos"][0]
             mots = sum(len(s.get("dit", "").split()) for s in v["scenes"])
-            print(f"  vidéo longue, essai {essai + 1} : {mots} mots")
-            if not meilleure or mots > meilleure[0]:
-                meilleure = (mots, v)
-            if mots >= 1100:
+            fautes = verifier(preparer(v, "longue"))
+            print(f"  vidéo longue, essai {essai + 1} : {mots} mots, {fautes or 'règles OK'}")
+            note = (0 if fautes else 1, mots)
+            if not meilleure or note > meilleure[0]:
+                meilleure = (note, v)
+            if not fautes and mots >= 1100:
                 break
         lignes.append(preparer(meilleure[1], "longue"))
     for l in lignes:
