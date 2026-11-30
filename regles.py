@@ -11,6 +11,8 @@ INTERDITS = [
     (r"\b(\d+[,\d]*\+?)\s+(businesses|contractors|companies|owners)\s+(use|trust|chose)", "nombre de clients"),
     (r"\bdelve|game[- ]changer|\bunlock|\belevate|\bleverage|supercharge|seamless|revolutioniz|fast-paced world|\bharness|\bempower|tapestry", "mot creux"),
     (r"déménag", "déménagement"),
+    # Statistique sans source (« 80% of callers… », « most homeowners… studies show ») : interdit (30 nov.).
+    (r"\b\d{1,3}(\.\d)?\s?(%|percent)|studies show|research shows|statistics show|according to (a|one) (study|survey)", "statistique non sourcée"),
     (r"stripe|online payments?|pay online|paiement en ligne", "paiement en ligne"),
 ]
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
@@ -21,7 +23,12 @@ def textes_du_post(p):
     for s in p.get("slides", []):
         morceaux += [s.get("titre", ""), s.get("texte", "")]
     morceaux += [v for v in (p.get("legendes") or {}).values() if isinstance(v, str)]
-    return morceaux
+    # Shorts et vidéos longues : ce qui est dit, sous-titré et affiché.
+    for sc in p.get("scenes") or []:
+        v = sc.get("v") or {}
+        morceaux += [sc.get("dit", ""), sc.get("sous", ""), v.get("texte", ""), v.get("titre", ""), v.get("etiquette", "")]
+        morceaux += list(v.get("items") or [])
+    return [m for m in morceaux if isinstance(m, str)]
 
 
 def verifier(p):
@@ -36,8 +43,13 @@ def verifier(p):
         if EMOJI.search(s.get("titre", "") + s.get("texte", "")):
             fautes.append("émoji dans une diapo")
             break
-    if not 3 <= len(p.get("slides", [])) <= 9:
+    video = p.get("type") in ("short", "longue")
+    if not video and not 3 <= len(p.get("slides", [])) <= 9:
         fautes.append("nombre de diapos hors 3-9")
+    if p.get("type") == "short" and not 5 <= len(p.get("scenes") or []) <= 12:
+        fautes.append("short : nombre de scènes hors 5-12")
+    if p.get("type") == "longue" and len(p.get("scenes") or []) < 20:
+        fautes.append("vidéo longue trop courte")
     if len(p.get("accroche", "")) > 110:
         fautes.append("accroche trop longue")
     lien = p.get("lien") or ""

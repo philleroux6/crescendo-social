@@ -23,3 +23,13 @@ toutes les 15 min  publier.yml
   LinkedIn désactivé (une page rendrait Phil administrateur visible).
 
 En local : `. ./.env.local.sh` puis `python generer.py --essai` et `python rendre.py --local sortie`.
+
+## Vidéos (30 nov. 2026)
+- `generer_videos.py` : Gemini écrit les shorts (6/jour, `shorts_par_jour`) et une vidéo longue YouTube le lundi
+  (`jour_video_longue`) scène par scène (voix, sous-titre, visuel). Chaque short finit par « Comment CALLS »
+  (DM automatique Meta côté crescendoconsultation.ca).
+- `video.py` : voix Gemini Charon → Whisper (minutage des mots) → Remotion (`video/`, vrais écrans du compte démo)
+  → vidéo attachée à la release `medias-AAAA-MM` du dépôt (gratuit, pas de plafond de sortie), miniature sur Supabase.
+- Réseaux par type : `config.json → par_type` (YouTube = vidéos seulement, 6 envois/jour au plus par l'API).
+- Licence Remotion : gratuite pour une entreprise de 3 personnes ou moins.
+- Garde-fou : `regles.py` rejette aussi tout pourcentage ou statistique (« 80 % of callers », « +40 % »).

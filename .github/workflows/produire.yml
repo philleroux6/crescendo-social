@@ -1,33 +1,47 @@
 # Chaque jour 4 h 10 (Montréal) : veille → rédaction → rendu → planification.
 # Dépôt public = minutes Actions gratuites. Aucun secret dans le code.
+# Carrousels (rendre.py, Pillow) puis vidéos (video.py : voix Gemini, Whisper, Remotion) ;
+# les vidéos sont hébergées sur une release GitHub du dépôt (gratuit, pas de plafond de sortie).
 name: Produire le contenu du jour
 on:
   schedule: [{cron: "10 9 * * *"}]
   workflow_dispatch:
     inputs:
-      nombre: {description: "Concepts à produire", default: "4"}
+      nombre: {description: "Carrousels à produire", default: "4"}
+      shorts: {description: "Shorts à produire", default: "6"}
+      longue: {description: "Forcer la vidéo longue (oui/non)", default: "non"}
 permissions: {contents: write}
 concurrency: {group: produire, cancel-in-progress: false}
 jobs:
   produire:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 150
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -q pillow imageio-ffmpeg
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: pip install -q pillow imageio-ffmpeg faster-whisper numpy
       - name: Veille
         run: python -u veille.py
-      - name: Rédaction
+      - name: Rédaction des carrousels
         run: python -u generer.py --nombre "${{ inputs.nombre || '4' }}"
-      - name: Rendu et planification
+      - name: Rendu et planification des carrousels
         run: python -u rendre.py
+      - name: Rédaction des vidéos (shorts chaque jour, vidéo longue le lundi)
+        run: python -u generer_videos.py --shorts "${{ inputs.shorts || '6' }}" ${{ inputs.longue == 'oui' && '--longue' || '' }}
+      - name: Outils de rendu vidéo
+        working-directory: video
+        run: npm ci --no-audit --no-fund
+      - name: Rendu, hébergement et planification des vidéos
+        run: python -u video.py --max 8
       - name: Garder les horaires actifs (GitHub les coupe après 60 jours sans commit)
         run: |
           date -u +%FT%TZ > etat/derniere-production.txt

@@ -12,29 +12,29 @@
   "plateformes": {
     "instagram": {
       "actif": true,
-      "max_jour": 4,
+      "max_jour": 10,
       "ig_user_id": ""
     },
     "facebook": {
       "actif": true,
-      "max_jour": 4,
+      "max_jour": 11,
       "page_id": ""
     },
     "tiktok": {
       "actif": true,
-      "max_jour": 4
+      "max_jour": 6
     },
     "youtube": {
       "actif": true,
-      "max_jour": 4
+      "max_jour": 6
     },
     "x": {
       "actif": true,
-      "max_jour": 4
+      "max_jour": 10
     },
     "threads": {
       "actif": true,
-      "max_jour": 4
+      "max_jour": 10
     },
     "pinterest": {
       "actif": true,
@@ -93,5 +93,55 @@
     "guides": "https://crescendoconsultation.ca/ca/guides",
     "prix": "https://crescendoconsultation.ca/ca/pricing"
   },
-  "retention_medias_jours": 21
+  "retention_medias_jours": 21,
+  "shorts_par_jour": 6,
+  "jour_video_longue": "monday",
+  "par_type": {
+    "carrousel": [
+      "instagram",
+      "facebook",
+      "x",
+      "threads",
+      "pinterest",
+      "gbp",
+      "linkedin"
+    ],
+    "short": [
+      "instagram",
+      "facebook",
+      "tiktok",
+      "youtube",
+      "x",
+      "threads"
+    ],
+    "longue": [
+      "youtube",
+      "facebook"
+    ]
+  },
+  "heures_par_type": {
+    "carrousel": [
+      "07:30",
+      "11:45",
+      "16:30",
+      "20:00"
+    ],
+    "short": [
+      "08:15",
+      "10:30",
+      "13:00",
+      "15:15",
+      "18:00",
+      "21:00"
+    ],
+    "longue": [
+      "10:00"
+    ]
+  },
+  "plateforme_temoin": {
+    "carrousel": "instagram",
+    "short": "tiktok",
+    "longue": "youtube"
+  },
+  "remotion_licence": "Gratuite : entreprise de 3 personnes ou moins (remotion.dev/license). Au-delà, licence payante."
 }

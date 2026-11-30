@@ -1,0 +1,229 @@
+"""Rendu des vidéos (shorts 9:16, vidéo longue 16:9) écrites par generer_videos.py.
+
+Pour chaque post « brouillon » de type short ou longue :
+  1. voix Gemini Charon (gratuit ; une requête par short, une par partie de ~220 mots de la longue) ;
+  2. Whisper (sur la machine GitHub) minute chaque mot → coupe par scène + sous-titres ;
+  3. Remotion rend la vidéo (video/src/Social.tsx, vrais écrans du CRM en démo) + une miniature ;
+  4. la vidéo va sur une « release » GitHub du dépôt public (gratuit, sans plafond de téléchargement :
+     le stockage Supabase de Naxos n'a que 5 Go/mois de sortie) ; la miniature sur Supabase ;
+  5. planification sur les réseaux du type (config.json → par_type).
+Sans quota de voix ce jour-là, le post reste « brouillon » et repasse le lendemain.
+
+Usage : python video.py [--max 8] [--local]   (--local : rend dans video/out sans téléverser)
+"""
+import argparse
+import datetime as dt
+import difflib
+import json
+import os
+import re
+import shutil
+import subprocess
+import wave
+from pathlib import Path
+
+from lib import CONFIG, ICI, gemini_voix, sb_select, sb_televerser, sb_update
+from rendre import planifier
+
+VIDEO = ICI / "video"
+SR = 24000
+
+
+# ---------- voix + minutage ----------
+
+def lire_wav(chemin):
+    import numpy as np
+    with wave.open(str(chemin)) as w:
+        return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16), w.getframerate()
+
+
+def ecrire_wav(chemin, pcm, sr):
+    with wave.open(str(chemin), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes())
+
+
+_oreille = None
+
+
+def mots_entendus(chemin):
+    global _oreille
+    if _oreille is None:
+        from faster_whisper import WhisperModel
+        _oreille = WhisperModel("base.en", device="cpu", compute_type="int8")
+    segs, _ = _oreille.transcribe(str(chemin), language="en", word_timestamps=True, beam_size=5)
+    return [m for s in segs for m in (s.words or [])]
+
+
+def frontieres(scenes, mots):
+    """Fin de chaque scène = la plus grande pause entre deux mots autour de l'endroit attendu."""
+    tot = sum(len(s) for s in scenes)
+    cumul, acc = [], 0
+    for s in scenes[:-1]:
+        acc += len(s); cumul.append(acc / tot)
+    lettres = [len(m.word.strip()) for m in mots]
+    tl, pos, a = sum(lettres), [], 0
+    for n in lettres:
+        a += n; pos.append(a / tl)
+    coupes, dernier = [], -1
+    for u in cumul:
+        attendu = min(range(len(mots)), key=lambda i: abs(pos[i] - u))
+        candidats = [i for i in range(max(dernier + 1, attendu - 4), min(len(mots) - 1, attendu + 4))] or [min(dernier + 1, len(mots) - 2)]
+        i = max(candidats, key=lambda i: mots[i + 1].start - mots[i].end)
+        coupes.append(i); dernier = i
+    return coupes
+
+
+def caler(affiche, dits):
+    """Mots affichés calés, en proportion de caractères, sur les mots dits {mot, debut, fin}."""
+    mots = affiche.split()
+    if not dits:
+        return [{"mot": m, "debut": 0, "fin": 0} for m in mots]
+    tot = sum(len(m["mot"]) + 1 for m in dits)
+    rep, acc = [], 0
+    for m in dits:
+        rep.append((acc / tot, m["debut"])); acc += len(m["mot"]) + 1; rep.append((acc / tot, m["fin"]))
+
+    def temps(u):
+        for (u0, t0), (u1, t1) in zip(rep, rep[1:]):
+            if u <= u1:
+                return t0 if u1 == u0 else t0 + (t1 - t0) * (u - u0) / (u1 - u0)
+        return rep[-1][1]
+    t2 = sum(len(m) + 1 for m in mots)
+    sortie, a = [], 0
+    for m in mots:
+        d = temps(a / t2); a += len(m) + 1
+        sortie.append({"mot": m, "debut": round(d, 3), "fin": round(temps(a / t2), 3)})
+    return sortie
+
+
+def lignes(mots, maxi):
+    sortie, cour = [], []
+
+    def pousser():
+        if cour:
+            sortie.append({"debut": cour[0]["debut"], "fin": cour[-1]["fin"], "texte": " ".join(m["mot"] for m in cour), "mots": list(cour)})
+            cour.clear()
+    for m in mots:
+        long = len(" ".join([x["mot"] for x in cour] + [m["mot"]]))
+        if cour and long > maxi:
+            pousser()
+        cour.append(m)
+        if re.search(r"[.?!:;”]$", m["mot"]) or (m["mot"].endswith(",") and long > maxi * 0.5):
+            pousser()
+    pousser()
+    return sortie
+
+
+def parties(scenes, longue):
+    """Short : une seule requête de voix. Longue : morceaux de ~220 mots (coupés aux chapitres si possible)."""
+    if not longue:
+        return [list(range(len(scenes)))]
+    groupes, cour, mots = [], [], 0
+    for i, s in enumerate(scenes):
+        if cour and (mots >= 220 or (s["v"]["t"] == "chapitre" and mots >= 120)):
+            groupes.append(cour); cour, mots = [], 0
+        cour.append(i); mots += len(s["dit"].split())
+    return groupes + ([cour] if cour else [])
+
+
+def voix_et_plan(post, dossier):
+    """Rend le plan Remotion, ou None si le quota de voix du jour est épuisé."""
+    longue = post["type"] == "longue"
+    scenes = post["scenes"]
+    sortie = [None] * len(scenes)
+    for k, groupe in enumerate(parties(scenes, longue)):
+        textes = [scenes[i]["dit"] for i in groupe]
+        wav = dossier / f"partie{k + 1}.wav"
+        if not gemini_voix("\n\n".join(textes), wav):
+            return None
+        pcm, sr = lire_wav(wav)
+        mots = mots_entendus(wav)
+        ressemblance = difflib.SequenceMatcher(None, " ".join(textes).lower().split(), " ".join(m.word for m in mots).lower().split()).ratio()
+        print(f"    partie {k + 1} : {len(pcm) / sr:.1f} s, ressemblance {ressemblance:.2f}")
+        coupes = frontieres(textes, mots) if len(textes) > 1 else []
+        bornes = [0.0] + [(mots[i].end + mots[i + 1].start) / 2 for i in coupes] + [len(pcm) / sr]
+        debut = 0
+        for j, (i, a, b) in enumerate(zip(groupe, bornes, bornes[1:])):
+            fin_idx = coupes[j] if j < len(coupes) else len(mots) - 1
+            g = mots[debut:fin_idx + 1]; debut = fin_idx + 1
+            a2 = max(a, (g[0].start - 0.12) if g else a)
+            b2 = min(b, (g[-1].end + 0.25) if g else b)
+            morceau = pcm[int(a2 * sr):int(b2 * sr)]
+            nom = f"{i + 1:03d}.wav"
+            ecrire_wav(dossier / nom, morceau, sr)
+            dits = [{"mot": m.word.strip(), "debut": max(0, m.start - a2), "fin": max(0, m.end - a2)} for m in g]
+            sortie[i] = {"audio": f"{dossier.name}/{nom}", "duree": len(morceau) / sr, "v": scenes[i]["v"],
+                         "sousTitres": lignes(caler(scenes[i]["sous"], dits), 70 if longue else 14)}
+    meta = json.loads((VIDEO / "public/ecrans/meta.json").read_text())
+    return {"id": post["id"], "format": "long" if longue else "short", "titre": post["accroche"], "marche": "ecrans",
+            "ext": "jpg", "ecrans": meta["ecrans"], "scenes": sortie}
+
+
+# ---------- rendu + hébergement ----------
+
+def remotion(*args):
+    subprocess.run(["npx", "remotion", *args], cwd=VIDEO, check=True)
+
+
+def vers_github(fichier):
+    """Fichier attaché à la release du mois (dépôt public) → URL de téléchargement directe."""
+    depot = os.environ.get("GITHUB_REPOSITORY")
+    if not (depot and os.environ.get("GH_TOKEN")):
+        return None
+    tag = f"medias-{dt.date.today():%Y-%m}"
+    if subprocess.run(["gh", "release", "view", tag, "-R", depot], capture_output=True).returncode:
+        subprocess.run(["gh", "release", "create", tag, "-R", depot, "--title", f"Médias {tag[7:]}",
+                        "--notes", "Vidéos publiées par le studio (hébergement gratuit)."], check=True)
+    subprocess.run(["gh", "release", "upload", tag, str(fichier), "-R", depot, "--clobber"], check=True)
+    return f"https://github.com/{depot}/releases/download/{tag}/{Path(fichier).name}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--max", type=int, default=8)
+    ap.add_argument("--local", action="store_true")
+    a = ap.parse_args()
+    posts = sb_select("social_posts", f"statut=eq.brouillon&type=in.(short,longue)&order=cree_le.asc&limit={a.max}")
+    if not posts:
+        print("Aucune vidéo à rendre."); return
+    (VIDEO / "out").mkdir(exist_ok=True)
+    plans = {}
+    for p in posts:
+        dossier = VIDEO / "public" / f"p-{p['id'][:8]}"
+        shutil.rmtree(dossier, ignore_errors=True); dossier.mkdir(parents=True)
+        print(f"• {p['type']} : {p['accroche']}")
+        try:
+            plan = voix_et_plan(p, dossier)
+        except Exception as e:
+            print(f"  voix/minutage raté : {e}")
+            sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"voix : {e}"[:500]})
+            continue
+        if plan is None:
+            print("  quota de voix du jour épuisé : on reprend demain."); break
+        plans[f"v-{p['id'][:8]}"] = (p, plan)
+    (VIDEO / "src/plans.json").write_text(json.dumps({k: pl for k, (_, pl) in plans.items()}))
+    prets = {"short": [], "longue": []}
+    for cle, (p, _) in plans.items():
+        mp4, jpg = VIDEO / "out" / f"{p['id']}.mp4", VIDEO / "out" / f"{p['id']}.jpg"
+        try:
+            remotion("render", "src/index.ts", cle, str(mp4), "--crf=23", "--concurrency=4", "--timeout=300000")
+            remotion("still", "src/index.ts", cle, str(jpg), "--frame=45", "--jpeg-quality=85")
+        except subprocess.CalledProcessError as e:
+            sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"rendu : {e}"[:500]})
+            continue
+        if a.local:
+            print(f"  → {mp4}"); continue
+        base = f"{dt.date.today():%Y/%m}/{p['id']}"
+        video = vers_github(mp4) or sb_televerser(f"{base}/video.mp4", mp4, "video/mp4")
+        miniature = sb_televerser(f"{base}/miniature.jpg", jpg, "image/jpeg")
+        sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "pret", "medias": {
+            "video": video, "vertical": [miniature], "carre": [miniature], "voix": True, "chemin": base}})
+        prets[p["type"]].append(p["id"])
+        print(f"  prête : {video}")
+    for type_, ids in prets.items():
+        if ids:
+            print(f"{len(ids)} {type_}(s) prêt(s), {len(planifier(ids, type_))} publications planifiées.")
+
+
+if __name__ == "__main__":
+    main()

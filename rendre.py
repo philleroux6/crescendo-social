@@ -181,16 +181,19 @@ def rendre_post(p, dossier, voix=True):
     return carres, verticales, mp4, voix_ok
 
 
-def creneaux_libres(nombre):
-    """Prochains créneaux (heure de Montréal) sans concept déjà planifié."""
+def creneaux_libres(nombre, type_="carrousel"):
+    """Prochains créneaux (heure de Montréal) sans concept déjà planifié. Chaque type a ses heures
+    (config.json → heures_par_type) et son réseau témoin pour savoir quels créneaux sont pris."""
     tz = ZoneInfo(CONFIG["fuseau"])
+    heures = CONFIG.get("heures_par_type", {}).get(type_, CONFIG["heures"])
+    temoin = CONFIG.get("plateforme_temoin", {}).get(type_, "instagram")
     pris = {r["prevu_le"][:16] for r in sb_select(
-        "social_publications", "plateforme=eq.instagram&statut=in.(a_publier,publie,sans_compte)"
+        "social_publications", f"plateforme=eq.{temoin}&statut=in.(a_publier,publie,sans_compte)"
         f"&prevu_le=gte.{dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%M')}&select=prevu_le")}
     maintenant = dt.datetime.now(tz) + dt.timedelta(minutes=20)
     libres, jour = [], maintenant.date()
     while len(libres) < nombre:
-        for h in CONFIG["heures"]:
+        for h in heures:
             hh, mm = map(int, h.split(":"))
             t = dt.datetime(jour.year, jour.month, jour.day, hh, mm, tzinfo=tz)
             cle = t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M")
@@ -203,11 +206,14 @@ def creneaux_libres(nombre):
     return libres
 
 
-def planifier(post_ids):
-    actives = [k for k, v in CONFIG["plateformes"].items() if v["actif"]]
+def planifier(post_ids, type_="carrousel"):
+    # Chaque type de post a ses réseaux (config.json → par_type) : YouTube ne prend que les vidéos
+    # (6 envois par jour au plus par l'API), Pinterest et la fiche Google que les carrousels.
+    permis = CONFIG.get("par_type", {}).get(type_)
+    actives = [k for k, v in CONFIG["plateformes"].items() if v["actif"] and (permis is None or k in permis)]
     gbp_jours = set()
     lignes = []
-    for pid, t in zip(post_ids, creneaux_libres(len(post_ids))):
+    for pid, t in zip(post_ids, creneaux_libres(len(post_ids), type_)):
         for k, plateforme in enumerate(actives):
             if plateforme == "gbp":
                 if t.date() in gbp_jours:
@@ -232,7 +238,7 @@ def main():
             c, v, mp4, vo = rendre_post(p, Path(a.local) / f"post{k + 1}", not a.sans_voix)
             print(f"post{k + 1} : {len(c)} diapos, vidéo {mp4}, voix={vo}")
         return
-    posts = sb_select("social_posts", "statut=eq.brouillon&order=cree_le.asc&limit=12")
+    posts = sb_select("social_posts", "statut=eq.brouillon&type=eq.carrousel&order=cree_le.asc&limit=12")
     prets = []
     for p in posts:
         with tempfile.TemporaryDirectory() as tmp:

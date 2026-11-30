@@ -1,0 +1,17 @@
+{
+  "name": "crescendo-social-video",
+  "private": true,
+  "type": "module",
+  "description": "Rendu des shorts et vidéos longues de Crescendo (Remotion). Licence Remotion : gratuite pour une entreprise de 3 personnes ou moins.",
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "@remotion/google-fonts": "4.0.484",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "typescript": "5.9.3"
+  }
+}

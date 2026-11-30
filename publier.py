@@ -86,7 +86,7 @@ def carrousel_ou_reel(post):
 def instagram(post, m, L):
     uid = P["instagram"].get("ig_user_id") or "me"
     legende = L["instagram"] + "\n\n" + tags(post)
-    if carrousel_ou_reel(post) == "reel":
+    if post.get("type", "carrousel") != "carrousel" or carrousel_ou_reel(post) == "reel":
         c = outil("INSTAGRAM_POST_IG_USER_MEDIA", {"ig_user_id": uid, "media_type": "REELS", "video_url": m["video"],
                                                   "cover_url": m["vertical"][0], "caption": legende, "share_to_feed": True})
     else:
@@ -99,6 +99,11 @@ def instagram(post, m, L):
 
 
 def facebook(post, m, L):
+    if post.get("type", "carrousel") != "carrousel":
+        r = outil("FACEBOOK_CREATE_VIDEO_POST", {"page_id": P["facebook"]["page_id"], "file_url": m["video"],
+                                                "title": post["accroche"][:100], "published": True,
+                                                "description": utm(L["facebook"], "facebook") + "\n\n" + tags(post, 4)})
+        return ident(r), None
     r = outil("FACEBOOK_CREATE_PHOTO_POST", {"page_id": P["facebook"]["page_id"], "url": m["carre"][0],
                                             "message": utm(L["facebook"], "facebook") + "\n\n" + tags(post, 4),
                                             "published": True})
@@ -106,6 +111,10 @@ def facebook(post, m, L):
 
 
 def threads(post, m, L):
+    if post.get("type", "carrousel") != "carrousel":
+        r = outil("THREADS_CREATE_POST", {"media_type": "VIDEO", "video_url": m["video"], "user_id": "me",
+                                          "text": utm(L["threads"], "threads")[:490], "alt_text": post["accroche"]})
+        return ident(r), None
     r = outil("THREADS_CREATE_POST", {"media_type": "IMAGE", "image_url": m["carre"][0], "user_id": "me",
                                       "text": utm(L["threads"], "threads")[:490], "alt_text": post["accroche"]})
     return ident(r), None
@@ -129,10 +138,14 @@ def gbp(post, m, L):
 
 
 def youtube(post, m, L):
-    titre = L["youtube_titre"] if "#shorts" in L["youtube_titre"].lower() else L["youtube_titre"][:88] + " #shorts"
+    if post.get("type") == "longue":  # vidéo longue : pas un Short
+        titre = re.sub(r"\s*#shorts", "", L["youtube_titre"], flags=re.I)
+    else:
+        titre = L["youtube_titre"] if "#shorts" in L["youtube_titre"].lower() else L["youtube_titre"][:88] + " #shorts"
     rep = par_atelier("YOUTUBE_MULTIPART_UPLOAD_VIDEO", {
         "title": titre[:100], "description": utm(L["youtube_description"], "youtube") + "\n\n" + tags(post),
-        "categoryId": "27", "privacyStatus": "public", "tags": post["hashtags"]}, "videoFile", m["video"], "short.mp4")
+        "categoryId": "27", "privacyStatus": "public", "tags": post["hashtags"]}, "videoFile", m["video"],
+        "longue.mp4" if post.get("type") == "longue" else "short.mp4")
     return ident(rep), None
 
 
