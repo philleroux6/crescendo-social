@@ -88,7 +88,8 @@ TASK: write {n} shorts of 25-40 seconds (7-10 scenes, 70-110 spoken words in tot
 (inspiration_ref = its [ref]) with OUR angle. Use different formats among: calcul (money math), avant_apres
 (without vs with a system), erreurs (3 costly mistakes), mythe (myth vs truth), histoire (a short HYPOTHETICAL story),
 liste (3 quick tips), drole (funny, relatable owner life: customers say vs mean, stages of a no-show, POV),
-guide (step-by-step how-to), calculatrice (walk through a free calculator with an example), systeme (one CRM feature,
+guide (step-by-step how-to), calculatrice (walk through a free calculator with an example), prix (a job's price on screen as the hook, then what it really pays),
+price_check (series: an owner's rate vs his real cost per hour, the price to charge), systeme (one CRM feature,
 result first). At most 1 short in 4 may be 'systeme'. format = one of those words.
 
 {VISUELS}

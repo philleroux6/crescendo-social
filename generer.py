@@ -23,6 +23,8 @@ FORMATS = {
     "drole": "funny and relatable: 'what customers say vs what they mean', 'the 5 stages of a no-show', POV slides",
     "guide": "a step-by-step how-to the owner can follow today (one step per slide)",
     "calculatrice": "walk through one of our free calculators with an example the viewer can redo (link the tool)",
+    "prix": "a job with its price on screen as the hook ('$1,500 to move a 3-ton rock'), then what it really pays after costs",
+    "price_check": "numbered series 'Price check #N': a hypothetical owner's hourly rate vs his real cost, the math, the price to charge",
 }
 
 CHAINE = {"type": "STRING"}

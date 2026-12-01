@@ -31,3 +31,17 @@ The mix (rotate, never the same format twice in a row):
 Humor ideas that fit: "things customers say vs what they mean", "rating excuses for not paying",
 "the 5 stages of a no-show", "my van at 6 a.m. vs at 6 p.m.", "if contractors wrote Google reviews
 of customers", "POV: you said 'I'll send the quote tonight'".
+
+Reference creator to model (not copy): Tigran Gertz (@tigrangertz on TikTok), owner of a landscaping
+company. What works for him (up to 23.5M views):
+- Real crew, real job sites, natural sound, short (9-48 s), burned-in captions, no voice-over.
+- Workplace skits and running jokes with recurring crew "characters" (the hardest worker, the dancers).
+- A dollar figure on screen as the hook: "$1,500 to move a 3-ton rock", the price of the machine.
+- Helping another contractor on camera: he reads an old owner's contract, sees $65/man-hour against a
+  $68 cost, and tells him to charge $110. Series in parts ("Part 2") so people follow.
+- The brand only shows on shirts and trucks: zero sales pitch.
+How we adapt it (faceless, no crew of our own):
+- "prix": a job with its real-world price on screen, then what it really pays once costs are counted.
+- "price_check": a hypothetical owner's rate vs his real cost per hour, the math, the price he should
+  charge. Make it a numbered series ("Price check #3").
+- Running jokes with the same recurring characters (our cartoon handyman and his crew).
