@@ -163,9 +163,35 @@ def video(images, voix_par_slide, dossier, voix_ok):
     return sortie
 
 
+def contenu_habillage(p):
+    """Diapos du post (titre/texte) → contenu commun des habillages."""
+    s = p["slides"]
+    c = {"titre": s[0]["titre"], "sous": s[0].get("texte", ""), "items": [], "ecran": "conversation", "cible": "fil"}
+    if p.get("look") == "texto":
+        c["items"] = [{"de": x.get("de") or ("moi" if k % 2 else "client"), "x": x["texte"]} for k, x in enumerate(s[1:])]
+        c["contact"] = s[0]["titre"][:28]; c["initiales"] = (s[0]["titre"][:1] or "C").upper()
+    elif p.get("look") == "recu":
+        c["items"] = [{"t": x["titre"], "x": x["texte"]} for x in s[1:-1]]
+        c["total"] = (s[-1]["titre"], s[-1]["texte"])
+    else:
+        c["items"] = [{"t": x["titre"], "x": x.get("texte", "")} for x in s[1:]]
+    return c
+
+
 def rendre_post(p, dossier, voix=True):
     dossier = Path(dossier)
     dossier.mkdir(parents=True, exist_ok=True)
+    import habillages
+    look = p.get("look")
+    if look in habillages.LOOKS and habillages.disponible(look):
+        c = contenu_habillage(p)
+        carres, verticales = [], []
+        for vertical, liste in ((False, carres), (True, verticales)):
+            for k, img in enumerate(habillages.diapos(look, c, vertical)):
+                chemin = dossier / f"{'v' if vertical else 'c'}{k + 1:02d}.jpg"
+                img.convert("RGB").save(chemin, "JPEG", quality=90)
+                liste.append(chemin)
+        return carres, verticales, habillages.video(look, c, dossier / "video.mp4"), False
     slides = list(p["slides"]) + [CTA]
     n = len(slides)
     carres, verticales = [], []

@@ -27,6 +27,20 @@ FORMATS = {
     "price_check": "numbered series 'Price check #N': a hypothetical owner's hourly rate vs his real cost, the math, the price to charge",
 }
 
+# Habillages (habillages.py) : chaque concept a son propre look natif, jamais le même gabarit.
+LOOKS_TXT = {
+    "notes": "an iPhone Notes screenshot (lists, 'things customers say', confessions of an owner)",
+    "texto": "an iMessage text thread between a customer and the owner (funny or painfully real). Each slide after "
+             "the first = ONE text bubble: texte = the message, de = 'client' or 'moi' (the owner). titre = short label",
+    "recu": "a printed receipt / job ticket: slides after the first = line items (titre = item, texte = amount like '$750'); "
+            "the LAST slide = the total (titre = 'Left for the owner', texte = amount)",
+    "tableau": "a chalkboard with the math written by hand (price checks, money math)",
+    "postits": "sticky notes on a plywood wall, one step per note (guides, checklists)",
+    "publication": "a text post screenshot (X / Threads style): a short opinion or list, conversational",
+    "annote": "a real screenshot of the CRM circled in red marker, with 2-3 handwritten notes (system format only)",
+    "cahier": "a lined notebook page written in pen (lessons, price checks, a plan for the week)",
+    "marque": "our branded slides (use rarely)",
+}
 CHAINE = {"type": "STRING"}
 SCHEMA = {
     "type": "OBJECT",
@@ -37,7 +51,9 @@ SCHEMA = {
             "theme": CHAINE,
             "accroche": CHAINE,
             "slides": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
-                "titre": CHAINE, "texte": CHAINE, "voix": CHAINE}, "required": ["titre", "texte", "voix"]}},
+                "titre": CHAINE, "texte": CHAINE, "voix": CHAINE, "de": {"type": "STRING", "enum": ["client", "moi"]}},
+                "required": ["titre", "texte", "voix"]}},
+            "look": {"type": "STRING", "enum": list(LOOKS_TXT)},
             "legendes": {"type": "OBJECT", "properties": {k: CHAINE for k in (
                 "instagram", "facebook", "tiktok", "youtube_titre", "youtube_description", "x",
                 "threads", "pinterest_titre", "pinterest_description", "gbp")},
@@ -77,6 +93,10 @@ def accroches_recentes():
 
 
 def prompt(nombre, yt, rd, liens, recentes, nos_meilleurs):
+    try:
+        looks_recents = ", ".join(r["look"] for r in sb_select("social_posts", "select=look&look=not.is.null&order=cree_le.desc&limit=6")) or "none"
+    except Exception:
+        looks_recents = "none"
     formats = "\n".join(f"- {k}: {v}" for k, v in FORMATS.items())
     yt_txt = "\n".join(f"- [{v['ref']}] \"{v['titre']}\" ({v['auteur']}) {v['vues']:,} views, "
                        f"engagement {v['donnees'].get('engagement')}, {'SHORT' if v['donnees'].get('court') else 'long'}"
@@ -111,6 +131,10 @@ TASK: write {nombre} post concepts. Each one rides a topic that is hot in the tr
 (set inspiration_ref to the [ref] it comes from) but delivers OUR angle for home service owners.
 Use {nombre} DIFFERENT formats among:
 {formats}
+
+LOOK (visual style) of each concept: pick the one that fits the idea best. Every concept today must have a DIFFERENT
+look, and avoid the looks used in the last posts ({looks_recents}). Looks:
+{chr(10).join(f"- {k}: {v}" for k, v in LOOKS_TXT.items())}
 
 For each concept:
 - accroche: the hook, max 70 characters, also used as the title of slide 1.
@@ -166,11 +190,11 @@ def main():
             c["legendes"][k] = re.sub(r"https?://\S+", lambda m: m.group(0) if m.group(0).rstrip(".,)") in permis else c["lien"], v)
         fautes = verifier(c)
         insp = refs.get(c.get("inspiration_ref"), {"ref": c.get("inspiration_ref")})
-        ligne = {"format": c["format"], "theme": c["theme"], "accroche": c["accroche"], "slides": c["slides"],
+        ligne = {"look": c.get("look") if c.get("look") in LOOKS_TXT else "marque", "format": c["format"], "theme": c["theme"], "accroche": c["accroche"], "slides": c["slides"],
                  "voix": c["voix"], "legendes": c["legendes"], "hashtags": c["hashtags"], "lien": c["lien"],
                  "inspiration": {"ref": insp.get("ref"), "titre": insp.get("titre"), "source": c.get("source", "")},
                  "statut": "rejete" if fautes else "brouillon", "raison_rejet": "; ".join(fautes) or None}
-        print(("REJETÉ " if fautes else "OK     ") + f"[{c['format']}] {c['accroche']}" + (f"  → {fautes}" if fautes else ""))
+        print(("REJETÉ " if fautes else "OK     ") + f"[{c['format']}/{c.get('look')}] {c['accroche']}" + (f"  → {fautes}" if fautes else ""))
         gardes.append(ligne)
     if a.essai:
         (ICI / "sortie").mkdir(exist_ok=True)
