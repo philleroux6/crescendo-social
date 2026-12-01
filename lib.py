@@ -104,6 +104,11 @@ def gemini(prompt, schema=None, modeles=None, temperature=0.9):
             except (KeyError, json.JSONDecodeError) as e:
                 derniere = f"{modele} réponse illisible : {e}"
                 break
+            except (TimeoutError, OSError, urllib.error.URLError) as e:  # Gemini trop lent : on réessaie, puis modèle suivant
+                derniere = f"{modele} délai dépassé : {e}"
+                if essai < 1:
+                    continue
+                break
     raise RuntimeError(f"Gemini indisponible : {derniere}")
 
 

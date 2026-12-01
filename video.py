@@ -175,7 +175,9 @@ def plan_sans_voix(post):
         duree = max(2.2, 0.42 * len(mots) + 1.0)
         pas = (duree - 0.4) / max(len(mots), 1)
         dits = [{"mot": m, "debut": round(0.2 + i * pas, 3), "fin": round(0.2 + (i + 1) * pas, 3)} for i, m in enumerate(mots)]
-        sortie.append({"audio": None, "duree": duree, "v": s["v"], "sousTitres": lignes(dits, 70 if longue else 30)})
+        # Sans voix, le texte du visuel suffit ; la phrase complète s'affiche seulement sur les écrans du CRM.
+        legende = lignes(dits, 200) if s["v"].get("t") == "ecran" else []
+        sortie.append({"audio": None, "duree": duree, "v": s["v"], "sousTitres": legende})
     meta = json.loads((VIDEO / "public/ecrans/meta.json").read_text())
     return {"id": post["id"], "format": "long" if longue else "short", "titre": post["accroche"], "marche": "ecrans",
             "ext": "jpg", "ecrans": meta["ecrans"], "scenes": sortie}
