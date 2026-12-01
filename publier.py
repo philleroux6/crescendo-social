@@ -64,7 +64,14 @@ import json, urllib.request
 chemin = '/tmp/{nom}'
 urllib.request.urlretrieve({url_fichier!r}, chemin)
 args = json.loads({json.dumps(json.dumps(args))})
-args[{champ!r}] = chemin
+# Les outils Composio veulent un objet fichier {{name, mimetype, s3key}}, pas un chemin local.
+up, err = upload_local_file(chemin)
+if err:
+    raise SystemExit(json.dumps({{"res": None, "err": "upload_local_file: " + str(err)}}))
+d = up.get("data", up) if isinstance(up, dict) else {{}}
+cle = d.get("s3key") or (d.get("uploaded_file") or {{}}).get("s3key") if isinstance(d, dict) else None
+mime = "video/mp4" if chemin.endswith(".mp4") else "image/jpeg"
+args[{champ!r}] = {{"name": {nom!r}, "mimetype": mime, "s3key": cle}}
 res, err = run_composio_tool(tool_slug={slug!r}, arguments=args)
 print(json.dumps({{"res": res, "err": str(err) if err else None}}, default=str)[:4000])
 """
