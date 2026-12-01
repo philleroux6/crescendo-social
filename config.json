@@ -52,19 +52,6 @@
       "note": "Une page LinkedIn rendrait Phil administrateur visible : désactivé (règle comptes persos)."
     }
   },
-  "gemini": {
-    "texte": [
-      "gemini-3.5-flash",
-      "gemini-3.1-flash-lite"
-    ],
-    "tts": [
-      "gemini-3.1-flash-tts-preview",
-      "gemini-3.8-flash-lite-tts",
-      "gemini-2.5-flash-preview-tts"
-    ],
-    "voix": "Charon",
-    "consigne_voix": "Read this as a confident, warm North American narrator for a short social video. Natural pace, slight energy on the first sentence, no announcer voice:"
-  },
   "veille": {
     "jours": 14,
     "requetes_youtube": [
@@ -143,5 +130,20 @@
     "short": "tiktok",
     "longue": "youtube"
   },
-  "remotion_licence": "Gratuite : entreprise de 3 personnes ou moins (remotion.dev/license). Au-delà, licence payante."
+  "remotion_licence": "Gratuite : entreprise de 3 personnes ou moins (remotion.dev/license). Au-delà, licence payante.",
+  "voix_off": false,
+  "note_voix_off": "Stratégie de Phil (1er déc. 2026) : pas de voix. Vidéos muettes, texte à l'écran. Remettre true pour la voix Charon.",
+  "gemini": {
+    "texte": [
+      "gemini-3.5-flash",
+      "gemini-3.1-flash-lite"
+    ],
+    "tts": [
+      "gemini-3.1-flash-tts-preview",
+      "gemini-3.8-flash-lite-tts",
+      "gemini-2.5-flash-preview-tts"
+    ],
+    "voix": "Charon",
+    "consigne_voix": "Read this as a confident, warm North American narrator for a short social video. Natural pace, slight energy on the first sentence, no announcer voice:"
+  }
 }

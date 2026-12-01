@@ -20,6 +20,9 @@ FORMATS = {
     "checklist": "a checklist the owner can screenshot and use this week",
     "histoire": "a short HYPOTHETICAL story ('Picture a roofer who…') with a lesson",
     "question": "a debate question for the comments, with 2-4 sides presented fairly",
+    "drole": "funny and relatable: 'what customers say vs what they mean', 'the 5 stages of a no-show', POV slides",
+    "guide": "a step-by-step how-to the owner can follow today (one step per slide)",
+    "calculatrice": "walk through one of our free calculators with an example the viewer can redo (link the tool)",
 }
 
 CHAINE = {"type": "STRING"}
@@ -85,6 +88,8 @@ Instagram, TikTok, YouTube Shorts, Facebook, X, Threads, Pinterest and Google.
 
 {(ICI / 'contexte/regles.md').read_text()}
 
+{(ICI / 'contexte/strategie.md').read_text()}
+
 WHAT IS GETTING ENGAGEMENT RIGHT NOW (last {CONFIG['veille']['jours']} days, ranked by views per day × engagement):
 YouTube:
 {yt_txt or '- (none today)'}
@@ -109,8 +114,8 @@ For each concept:
 - accroche: the hook, max 70 characters, also used as the title of slide 1.
 - slides: 4 to 7 slides. Slide 1 = the hook (titre = accroche, texte = one teaser line).
   titre max 60 characters, texte max 160 characters. Do NOT add a final call-to-action slide.
-  voix = what the narrator says over that slide (1-2 sentences, spoken English; total for all
-  slides 70-120 words).
+  voix = a 1-2 sentence plain description of the slide (there is NO narrator: the slide text must
+  carry everything on its own, muted).
 - legendes: instagram (hook + 3-6 short lines + 'Link in bio' + question to drive comments),
   facebook (longer, conversational, with the link at the end), tiktok (max 150 chars),
   youtube_titre (max 90 chars, ends with #shorts), youtube_description (2-3 lines + link),

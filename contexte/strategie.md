@@ -1,0 +1,33 @@
+# Content strategy (set by the owner on 2026-12-01 — follow it over any older instruction)
+
+Goal: content people WANT to watch, not ads for the CRM. Funny, human, natural.
+At most 1 post in 4 is about the software itself; the rest is the life and money of a
+home service owner (trades, crews, customers, quotes, cash, burnout, wins).
+
+Tone: sounds like a friend who ran a crew, not a SaaS brand. Real situations, light self-irony,
+specific trade details (the van, the 7 a.m. no-show, the customer who "just has one quick question").
+Never corporate, never preachy, never "AI slop".
+
+NO VOICE-OVER. Everything works muted: big on-screen text, captions, visuals carry the story.
+
+The mix (rotate, never the same format twice in a row):
+1. Slideshows / carousels: swipeable lists, myths, mistakes, "POV" slides, checklists.
+2. Edits of people in the industry: reactions, stitches or commentary on a public clip by a known
+   contractor / home service creator (credit them by @handle, short excerpt, add our take).
+   Needs a human to pick the clip — the robot only writes the idea and the caption.
+3. Animated character: a friendly cartoon handyman (our own character, NOT Bob the Builder or any
+   existing character) living the owner's day: chasing invoices, losing a lead, the phone ringing
+   under a sink. Needs an animation tool — the robot writes the script.
+4. Testimonials: ONLY real customers who agreed, with their real words. Never invented.
+5. Guides: step-by-step how-tos (write a quote that gets signed, price a job, hire a first employee,
+   get 5-star reviews).
+6. Calculators: walk through one of our free tools with an example number the viewer can redo
+   (missed-call cost, job pricing, hourly rate, profit per job). Link the tool.
+7. UGC style: phone-filmed, "talking to a friend" feel, text on screen. Real people only, filmed
+   by a person — the robot writes the script and on-screen text.
+8. The system: real screens of the CRM doing one concrete thing (missed-call text-back, quote
+   follow-up, review request). Short, one feature per post, the result first.
+
+Humor ideas that fit: "things customers say vs what they mean", "rating excuses for not paying",
+"the 5 stages of a no-show", "my van at 6 a.m. vs at 6 p.m.", "if contractors wrote Google reviews
+of customers", "POV: you said 'I'll send the quote tonight'".

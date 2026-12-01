@@ -166,6 +166,21 @@ def voix_et_plan(post, dossier):
             "ext": "jpg", "ecrans": meta["ecrans"], "scenes": sortie}
 
 
+def plan_sans_voix(post):
+    """Vidéo muette (stratégie du 1er déc. 2026) : chaque scène dure le temps de lire son texte."""
+    longue = post["type"] == "longue"
+    sortie = []
+    for s in post["scenes"]:
+        mots = s["sous"].split()
+        duree = max(2.2, 0.42 * len(mots) + 1.0)
+        pas = (duree - 0.4) / max(len(mots), 1)
+        dits = [{"mot": m, "debut": round(0.2 + i * pas, 3), "fin": round(0.2 + (i + 1) * pas, 3)} for i, m in enumerate(mots)]
+        sortie.append({"audio": None, "duree": duree, "v": s["v"], "sousTitres": lignes(dits, 70 if longue else 30)})
+    meta = json.loads((VIDEO / "public/ecrans/meta.json").read_text())
+    return {"id": post["id"], "format": "long" if longue else "short", "titre": post["accroche"], "marche": "ecrans",
+            "ext": "jpg", "ecrans": meta["ecrans"], "scenes": sortie}
+
+
 # ---------- rendu + hébergement ----------
 
 def remotion(*args):
@@ -200,7 +215,7 @@ def main():
         shutil.rmtree(dossier, ignore_errors=True); dossier.mkdir(parents=True)
         print(f"• {p['type']} : {p['accroche']}")
         try:
-            plan = voix_et_plan(p, dossier)
+            plan = voix_et_plan(p, dossier) if CONFIG.get("voix_off", True) else plan_sans_voix(p)
         except Exception as e:
             print(f"  voix/minutage raté : {e}")
             sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"voix : {e}"[:500]})
@@ -213,7 +228,7 @@ def main():
     for cle, (p, _) in plans.items():
         mp4, jpg = VIDEO / "out" / f"{p['id']}.mp4", VIDEO / "out" / f"{p['id']}.jpg"
         try:
-            remotion("render", "src/index.ts", cle, str(mp4), "--crf=23", "--concurrency=4", "--timeout=300000")
+            remotion("render", "src/index.ts", cle, str(mp4), "--crf=23", "--enforce-audio-track", "--concurrency=4", "--timeout=300000")
             remotion("still", "src/index.ts", cle, str(jpg), "--frame=45", "--jpeg-quality=85")
         except subprocess.CalledProcessError as e:
             sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"rendu : {e}"[:500]})
@@ -224,7 +239,7 @@ def main():
         video = vers_github(mp4) or sb_televerser(f"{base}/video.mp4", mp4, "video/mp4")
         miniature = sb_televerser(f"{base}/miniature.jpg", jpg, "image/jpeg")
         sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "pret", "medias": {
-            "video": video, "vertical": [miniature], "carre": [miniature], "voix": True, "chemin": base}})
+            "video": video, "vertical": [miniature], "carre": [miniature], "voix": CONFIG.get("voix_off", True), "chemin": base}})
         prets[p["type"]].append(p["id"])
         print(f"  prête : {video}")
     for type_, ids in prets.items():

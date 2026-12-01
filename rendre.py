@@ -176,7 +176,7 @@ def rendre_post(p, dossier, voix=True):
             diapo(s, i, n, p["format"], vertical, cta).save(chemin, "JPEG", quality=90)
             liste.append(chemin)
     texte_voix = " ".join(s.get("voix", "") for s in slides)
-    voix_ok = voix and gemini_voix(texte_voix, dossier / "voix.wav")
+    voix_ok = voix and CONFIG.get("voix_off", True) and gemini_voix(texte_voix, dossier / "voix.wav")
     mp4 = video(verticales, [s.get("voix", "") for s in slides], dossier, voix_ok)
     return carres, verticales, mp4, voix_ok
 

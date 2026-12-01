@@ -21,7 +21,7 @@ type Visuel =
   | { t: 'liste'; items: string[] }
   | { t: 'chapitre'; n: number; titre: string }
   | { t: 'fin'; titre: string; lien: string };
-type SceneS = { audio: string; duree: number; v: Visuel; sousTitres: Ligne[] };
+type SceneS = { audio: string | null; duree: number; v: Visuel; sousTitres: Ligne[] };
 export type PlanS = { id: string; format: 'short' | 'long'; titre: string; marche: string; ext?: string; ecrans: Record<string, { h: number; cibles: Record<string, Boite> }>; scenes: SceneS[] };
 
 const REGLAGES = {
@@ -172,7 +172,7 @@ function useScene(plan: PlanS) {
 
 function Pistes({ plan, debuts }: { plan: PlanS; debuts: number[] }) {
   const { fps } = useVideoConfig();
-  return <>{plan.scenes.map((s, n) => (
+  return <>{plan.scenes.map((s, n) => !s.audio ? null : (
     <Sequence key={n} from={Math.round(debuts[n] * fps)} durationInFrames={Math.ceil((s.duree + 0.2) * fps)}><Audio src={staticFile(s.audio)} /></Sequence>
   ))}</>;
 }

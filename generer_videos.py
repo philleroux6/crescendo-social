@@ -58,7 +58,9 @@ REGLES_TEXTE = """WRITING RULES:
   ("five hundred sixty-two dollars"), no symbols. sous = the same sentence as on-screen subtitles, with digits ("$562").
 - Scene 1 = the hook: max 12 words, a concrete number, pain or contrarian claim about ONE trade (HVAC, plumbing, roofing,
   cleaning, landscaping, pressure washing, electrical, pest control, handyman...). The first 2 seconds decide everything.
-- Show, don't promise: use at least 2 'ecran' scenes showing the real system doing the thing.
+- NO VOICE-OVER: the video plays muted with big on-screen text. 'sous' is what viewers READ, so it must be punchy
+  and complete on its own (max 12 words per scene). 'dit' = the same idea in plain words (kept as alt text).
+- Only the 'systeme' format shows the CRM (2+ 'ecran' scenes). Other formats: at most 1 'ecran' scene, often none.
 - No call-to-action scene at the end (we add "Comment CALLS" ourselves). No links in the script.
 - Never: prices of Crescendo, free trial, testimonials or 'our customers', people's names, phone numbers.
 - NO statistics and NO percentages at all ("80% of callers", "increases bookings by 40%", "studies show"): only example math with the assumptions said out loud
@@ -74,6 +76,8 @@ YouTube Shorts) for home service business owners.
 
 {(ICI / 'contexte/regles.md').read_text()}
 
+{(ICI / 'contexte/strategie.md').read_text()}
+
 TRENDING NOW among owners (YouTube, last {CONFIG['veille']['jours']} days):
 {yt_txt or '- (none today)'}
 
@@ -83,7 +87,9 @@ HOOKS ALREADY USED (never repeat or paraphrase):
 TASK: write {n} shorts of 25-40 seconds (7-10 scenes, 70-110 spoken words in total), each riding a trending topic
 (inspiration_ref = its [ref]) with OUR angle. Use different formats among: calcul (money math), avant_apres
 (without vs with a system), erreurs (3 costly mistakes), mythe (myth vs truth), histoire (a short HYPOTHETICAL story),
-liste (3 quick tips). format = one of those words.
+liste (3 quick tips), drole (funny, relatable owner life: customers say vs mean, stages of a no-show, POV),
+guide (step-by-step how-to), calculatrice (walk through a free calculator with an example), systeme (one CRM feature,
+result first). At most 1 short in 4 may be 'systeme'. format = one of those words.
 
 {VISUELS}
 {REGLES_TEXTE}
@@ -102,6 +108,8 @@ def prompt_longue(yt, liens, recentes):
 {(ICI / 'contexte/produit.md').read_text()}
 
 {(ICI / 'contexte/regles.md').read_text()}
+
+{(ICI / 'contexte/strategie.md').read_text()}
 
 TRENDING NOW: {yt_txt or '(none)'}
 TITLES ALREADY USED: {'; '.join(recentes[:30])}
