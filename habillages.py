@@ -20,11 +20,11 @@ ICI = Path(__file__).parent
 
 # Polices : celles du dépôt (libres, OFL) d'abord, sinon celles du Mac (aperçus locaux).
 POLICES = {
-    "ui": ["polices/Inter-Bold.ttf", "/System/Library/Fonts/HelveticaNeue.ttc"],
-    "ui_r": ["polices/Inter-Regular.ttf", "/System/Library/Fonts/HelveticaNeue.ttc"],
+    "ui": ["polices/Inter-var.ttf@Bold", "/System/Library/Fonts/HelveticaNeue.ttc"],
+    "ui_r": ["polices/Inter-var.ttf@Regular", "/System/Library/Fonts/HelveticaNeue.ttc"],
     "craie": ["polices/CabinSketch-Bold.ttf", "/System/Library/Fonts/Supplemental/Chalkduster.ttf"],
     "marqueur": ["polices/PermanentMarker-Regular.ttf", "/System/Library/Fonts/MarkerFelt.ttc"],
-    "main": ["polices/Caveat-Bold.ttf", "/System/Library/Fonts/Noteworthy.ttc"],
+    "main": ["polices/Caveat-var.ttf@Bold", "/System/Library/Fonts/Noteworthy.ttc"],
     "machine": ["polices/CourierPrime-Bold.ttf", "/System/Library/Fonts/Supplemental/Courier New Bold.ttf"],
     "machine_r": ["polices/CourierPrime-Regular.ttf", "/System/Library/Fonts/Supplemental/Courier New.ttf"],
     "gras": ["polices/Anton-Regular.ttf", "/System/Library/Fonts/Supplemental/Impact.ttf"],
@@ -32,14 +32,25 @@ POLICES = {
 }
 
 
+def _chemin(c):
+    c = c.split("@")[0]
+    return Path(c) if c.startswith("/") else ICI / c
+
+
 def police(nom, taille, index=0):
     for c in POLICES[nom]:
-        p = Path(c) if c.startswith("/") else ICI / c
+        p = _chemin(c)
         if p.exists():
             try:
-                return ImageFont.truetype(str(p), taille, index=index)
+                f = ImageFont.truetype(str(p), taille, index=index)
             except OSError:
-                return ImageFont.truetype(str(p), taille)
+                f = ImageFont.truetype(str(p), taille)
+            if "@" in c:  # police variable : on choisit la graisse
+                try:
+                    f.set_variation_by_name(c.split("@")[1])
+                except Exception:
+                    pass
+            return f
     return ImageFont.load_default(taille)
 
 
@@ -307,7 +318,7 @@ BESOIN = {"notes": ["ui", "ui_r"], "texto": ["ui", "ui_r"], "recu": ["machine", 
 
 def disponible(look):
     """Vrai si les polices du look sont là (dépôt ou Mac). Sur GitHub sans polices : on retombe sur le gabarit."""
-    return look in BESOIN and all(any((Path(c) if c.startswith("/") else ICI / c).exists() for c in POLICES[n]) for n in BESOIN[look])
+    return look in BESOIN and all(any(_chemin(c).exists() for c in POLICES[n]) for n in BESOIN[look])
 
 
 LOOKS = {"notes": notes, "texto": texto, "recu": recu, "tableau": tableau, "postits": postits,

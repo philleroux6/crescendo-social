@@ -133,6 +133,8 @@
   "remotion_licence": "Gratuite : entreprise de 3 personnes ou moins (remotion.dev/license). Au-delà, licence payante.",
   "voix_off": false,
   "note_voix_off": "Stratégie de Phil (1er déc. 2026) : pas de voix. Vidéos muettes, texte à l'écran. Remettre true pour la voix Charon.",
+  "musique": true,
+  "note_musique": "Musique libre Mixkit (musique/musiques.json) intégrée dans les vidéos. Les sons tendance TikTok/Insta ne passent pas par API.",
   "gemini": {
     "texte": [
       "gemini-3.5-flash",

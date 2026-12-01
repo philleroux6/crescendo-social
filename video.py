@@ -232,6 +232,8 @@ def main():
         try:
             remotion("render", "src/index.ts", cle, str(mp4), "--crf=23", "--enforce-audio-track", "--concurrency=4", "--timeout=300000")
             remotion("still", "src/index.ts", cle, str(jpg), "--frame=45", "--jpeg-quality=85")
+            from rendre import avec_musique
+            avec_musique(mp4, p, garder_son=CONFIG.get("voix_off", True))
         except subprocess.CalledProcessError as e:
             sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"rendu : {e}"[:500]})
             continue

@@ -163,6 +163,18 @@ def video(images, voix_par_slide, dossier, voix_ok):
     return sortie
 
 
+def avec_musique(mp4, p, garder_son=False):
+    """Musique libre de droits sous la vidéo (config.json → musique). Une erreur ne bloque jamais le post."""
+    if not CONFIG.get("musique", True):
+        return
+    import musique
+    try:
+        nom = musique.mixer(mp4, p.get("format"), p.get("id") or p.get("accroche"), volume=0.12 if garder_son else 0.32, garder_son=garder_son)
+        print(f"    musique : {nom}")
+    except Exception as e:
+        print(f"    musique ratée (vidéo gardée muette) : {e}")
+
+
 def contenu_habillage(p):
     """Diapos du post (titre/texte) → contenu commun des habillages."""
     s = p["slides"]
@@ -191,7 +203,9 @@ def rendre_post(p, dossier, voix=True):
                 chemin = dossier / f"{'v' if vertical else 'c'}{k + 1:02d}.jpg"
                 img.convert("RGB").save(chemin, "JPEG", quality=90)
                 liste.append(chemin)
-        return carres, verticales, habillages.video(look, c, dossier / "video.mp4"), False
+        mp4 = habillages.video(look, c, dossier / "video.mp4")
+        avec_musique(mp4, p)
+        return carres, verticales, mp4, False
     slides = list(p["slides"]) + [CTA]
     n = len(slides)
     carres, verticales = [], []
@@ -204,6 +218,7 @@ def rendre_post(p, dossier, voix=True):
     texte_voix = " ".join(s.get("voix", "") for s in slides)
     voix_ok = voix and CONFIG.get("voix_off", True) and gemini_voix(texte_voix, dossier / "voix.wav")
     mp4 = video(verticales, [s.get("voix", "") for s in slides], dossier, voix_ok)
+    avec_musique(mp4, p, garder_son=bool(voix_ok))
     return carres, verticales, mp4, voix_ok
 
 
