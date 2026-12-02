@@ -213,6 +213,52 @@ def vers_github(fichier):
     return f"https://github.com/{depot}/releases/download/{tag}/{Path(fichier).name}"
 
 
+def contenu_short(p, look):
+    """Scènes d'un short → contenu d'habillage (2 déc. 2026 : Philippe ne veut plus le même gabarit
+    Remotion bleu nuit pour toutes les vidéos ; chaque short prend un look natif différent)."""
+    sc = [x for x in p["scenes"] if (x.get("v") or {}).get("t") != "fin"]
+    lignes = [(x.get("sous") or x.get("dit") or "").strip() for x in sc if (x.get("sous") or x.get("dit") or "").strip()]
+    # La 1re scène répète souvent l'accroche (déjà en titre) : on ne l'affiche pas deux fois.
+    lignes = [t for t in lignes if difflib.SequenceMatcher(None, t.lower(), p["accroche"].lower()).ratio() < 0.6]
+    c = {"titre": p["accroche"], "sous": "", "items": [], "ecran": "conversation", "cible": "fil"}
+    if look == "texto":
+        c["items"] = [{"de": "moi" if k % 2 else "client", "x": t} for k, t in enumerate(lignes)]
+        c["contact"] = p["accroche"][:28]; c["initiales"] = (p["accroche"][:1] or "C").upper()
+    elif look == "recu" and len(lignes) >= 2:
+        c["items"] = [{"t": t.split(":")[0][:40], "x": t} for t in lignes[:-1]]
+        c["total"] = ("Total", lignes[-1])
+    else:
+        c["items"] = [{"t": t, "x": ""} for t in lignes]
+    return c
+
+
+def choisir_looks(n):
+    """n looks différents, en évitant ceux des derniers posts (pas le même visuel deux fois de suite)."""
+    import habillages
+    # « annote » exige une capture du CRM ; « recu » superpose ses lignes avec des phrases longues.
+    permis = [l for l in habillages.LOOKS if l not in ("annote", "recu") and habillages.disponible(l)]
+    recents = [r["look"] for r in (sb_select("social_posts", "select=look&look=not.is.null&order=cree_le.desc&limit=10") or [])]
+    ordre = sorted(permis, key=lambda l: (recents.index(l) * -1 if l in recents else -99))
+    return [ordre[k % len(ordre)] for k in range(n)] if ordre else []
+
+
+def rendre_short_habille(p, look, a):
+    """Short muet avec un habillage natif + musique ; rend (url vidéo, url miniature) ou lève."""
+    import habillages
+    from rendre import avec_musique
+    dossier = VIDEO / "out"
+    c = contenu_short(p, look)
+    mp4, jpg = dossier / f"{p['id']}.mp4", dossier / f"{p['id']}.jpg"
+    habillages.video(look, c, mp4)
+    habillages.diapos(look, c, vertical=True)[0].convert("RGB").save(jpg, "JPEG", quality=88)
+    avec_musique(mp4, p, garder_son=False)
+    if a.local:
+        print(f"  → {mp4} ({look})"); return None, None
+    base = f"{dt.date.today():%Y/%m}/{p['id']}"
+    return (vers_github(mp4) or sb_televerser(f"{base}/video.mp4", mp4, "video/mp4"),
+            sb_televerser(f"{base}/miniature.jpg", jpg, "image/jpeg"), base)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--max", type=int, default=8)
@@ -222,6 +268,26 @@ def main():
     if not posts:
         print("Aucune vidéo à rendre."); return
     (VIDEO / "out").mkdir(exist_ok=True)
+    prets = {"short": [], "longue": []}
+    # Shorts : habillage natif varié (plus de gabarit Remotion identique pour tout le monde).
+    shorts = [p for p in posts if p["type"] == "short"]
+    for p, look in zip(shorts, choisir_looks(len(shorts))):
+        p = sans_barre_n(p)
+        print(f"• short [{look}] : {p['accroche']}")
+        try:
+            r = rendre_short_habille(p, look, a)
+        except Exception as e:
+            print(f"  rendu raté : {e}")
+            sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"rendu {look} : {e}"[:500]})
+            continue
+        if r[0] is None:
+            continue
+        video, miniature, base = r
+        sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "a_approuver", "look": look, "medias": {
+            "video": video, "vertical": [miniature], "carre": [miniature], "voix": False, "chemin": base}})
+        prets["short"].append(p["id"])
+        print(f"  prête : {video}")
+    posts = [p for p in posts if p["type"] != "short" or not choisir_looks(1)]
     plans = {}
     for p in posts:
         dossier = VIDEO / "public" / f"p-{p['id'][:8]}"
@@ -238,7 +304,6 @@ def main():
             print("  quota de voix du jour épuisé : on reprend demain."); break
         plans[f"v-{p['id'][:8]}"] = (p, plan)
     (VIDEO / "src/plans.json").write_text(json.dumps({k: pl for k, (_, pl) in plans.items()}))
-    prets = {"short": [], "longue": []}
     for cle, (p, _) in plans.items():
         mp4, jpg = VIDEO / "out" / f"{p['id']}.mp4", VIDEO / "out" / f"{p['id']}.jpg"
         try:
