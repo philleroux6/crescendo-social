@@ -59,7 +59,7 @@ const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 function visuel(v) {
   if (!v) return '';
   if (v.type === 'telephone')
-    return `<div class="tel"><div class="ecran">${(v.lignes || []).map((l, k) =>
+    return `<div class="tel"><div class="ecran">${(v.lignes || []).filter(l => (l.x || l.t || l.v || '').trim()).map((l, k) =>
       `<div class="b ${l.de === 'moi' ? 'moi' : ''}" data-k="${k}">${mots(l.x || l.t || l.v || '')}</div>`).join('')}</div></div>`;
   if (v.type === 'carte' || v.type === 'calcul')
     return `<div class="carte"><h4>${esc(v.titre || '')}</h4>${(v.lignes || []).map((l, k) =>
