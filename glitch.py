@@ -87,7 +87,8 @@ FORMAT (copy it):
   (pointe = points at the content, mains = open hands explaining, choque, decu, pouce, rire, tel = holding a ringing phone).
 - question_fin = one question for the comments ("Which step are *you* on?").
 - cta_site = true for at most 1 video in 3 (adds "More on our website, link in bio"); otherwise false.
-- NEVER "comment X", "DM me", "I'll send you". No statistics, no percentages: only example math with stated assumptions.
+- NEVER "comment X", "DM me", "I'll send you". NEVER write the % sign or "percent" anywhere (not even for a deposit
+  or a markup): use dollar amounts ("$300 deposit on a $1,200 job") or words ("a third up front").
 - Visual text must be SHORT (rows max 5 words). Numbers in digits with $.
 - legendes: instagram (hook + 3 short lines + the question), facebook (conversational), tiktok (max 150 chars),
   youtube_titre (max 90 chars, ends with #shorts), youtube_description (2 lines + the link). lien = one of: {', '.join(liens[:30])}.
@@ -139,7 +140,8 @@ def main():
     if a.n >= 2 and "haut" not in etapes:
         etapes[0] = "haut"  # au moins une vidéo large par nuit
     yt, _ = tendances()
-    videos = gemini(consigne(etapes, yt, liens_du_site(), accroches_recentes()), SCHEMA)["videos"]
+    liens = liens_du_site()
+    videos = gemini(consigne(etapes, yt, liens, accroches_recentes()), SCHEMA)["videos"]
     from rendre import planifier
     from video import vers_github
     prets = []
@@ -155,6 +157,23 @@ def main():
                  "slides": [], "voix": "", "legendes": v["legendes"], "hashtags": [h.strip("#")[:30] for h in v["hashtags"]][:6],
                  "lien": v["lien"], "inspiration": {"format": "pro.glitch", "etape": v["etape"], "plan": plan}}
         fautes = verifier(ligne)
+        for essai in range(2):  # rejetée par les règles : on la fait réécrire avec la faute, au lieu de la perdre
+            if not fautes:
+                break
+            print(f"  réécriture ({'; '.join(fautes)})")
+            un = {**SCHEMA, "properties": {"videos": {**SCHEMA["properties"]["videos"], "maxItems": 1}}}
+            v = gemini(consigne([v["etape"]], yt, liens, accroches_recentes()) + f"\n\nYOUR PREVIOUS DRAFT WAS REJECTED: "
+                       f"{'; '.join(fautes)}. Rewrite this video ({accroche}) without that problem.", un)["videos"][0]
+            plan = plan_de(v)
+            accroche = v["accroche"].replace("*", "")[:110]
+            ligne.update({"theme": v["etape"], "accroche": accroche, "legendes": v["legendes"],
+                          "hashtags": [h.strip("#")[:30] for h in v["hashtags"]][:6], "lien": v["lien"],
+                          "inspiration": {"format": "pro.glitch", "etape": v["etape"], "plan": plan},
+                          "scenes": [{"dit": " | ".join([x["titre"]] + [str(l.get(k, "")) for l in (x.get("visuel") or {}).get("lignes", [])
+                                                                        for k in ("t", "v", "x") if l.get(k)]).replace("*", ""),
+                                      "sous": (x.get("bulle") or x.get("sous") or "").replace("*", ""), "v": {"t": "glitch"}}
+                                     for x in plan["segments"]]})
+            fautes = verifier(ligne)
         print(("REJETÉ " if fautes else "OK     ") + f"[{v['etape']}] {accroche}" + (f" → {fautes}" if fautes else ""))
         if fautes:
             if not a.local:
