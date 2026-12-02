@@ -113,7 +113,9 @@ def gemini(prompt, schema=None, modeles=None, temperature=0.9):
 
 
 def gemini_voix(texte, sortie_wav):
-    """Voix off (Charon) ; rend False si aucun quota gratuit ne reste."""
+    """INTERDIT (Philippe, 1er et 2 déc. 2026) : « pas de voix AI. Musique, sons, oui ; voix, non ».
+    Verrou dur : rend toujours False, peu importe config.json. Ne pas retirer sans son accord écrit."""
+    return False
     import base64
     import wave
     cle = env("GEMINI_API_KEY")

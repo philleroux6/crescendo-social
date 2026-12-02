@@ -229,7 +229,7 @@ def main():
         print(f"• {p['type']} : {p['accroche']}")
         try:
             p = sans_barre_n(p)
-            plan = voix_et_plan(p, dossier) if CONFIG.get("voix_off", True) else plan_sans_voix(p)
+            plan = voix_et_plan(p, dossier) if CONFIG.get("voix_off", False) else plan_sans_voix(p)
         except Exception as e:
             print(f"  voix/minutage raté : {e}")
             sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"voix : {e}"[:500]})
@@ -245,7 +245,7 @@ def main():
             remotion("render", "src/index.ts", cle, str(mp4), "--crf=23", "--enforce-audio-track", "--concurrency=4", "--timeout=300000")
             remotion("still", "src/index.ts", cle, str(jpg), "--frame=45", "--jpeg-quality=85")
             from rendre import avec_musique
-            avec_musique(mp4, p, garder_son=CONFIG.get("voix_off", True))
+            avec_musique(mp4, p, garder_son=CONFIG.get("voix_off", False))
         except subprocess.CalledProcessError as e:
             sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"rendu : {e}"[:500]})
             continue
@@ -255,7 +255,7 @@ def main():
         video = vers_github(mp4) or sb_televerser(f"{base}/video.mp4", mp4, "video/mp4")
         miniature = sb_televerser(f"{base}/miniature.jpg", jpg, "image/jpeg")
         sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "a_approuver", "medias": {
-            "video": video, "vertical": [miniature], "carre": [miniature], "voix": CONFIG.get("voix_off", True), "chemin": base}})
+            "video": video, "vertical": [miniature], "carre": [miniature], "voix": CONFIG.get("voix_off", False), "chemin": base}})
         prets[p["type"]].append(p["id"])
         print(f"  prête : {video}")
     for type_, ids in prets.items():
