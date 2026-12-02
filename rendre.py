@@ -302,7 +302,7 @@ def main():
                 "video": sb_televerser(f"{base}/video.mp4", mp4, "video/mp4"),
                 "voix": voix_ok, "chemin": base,
             }
-        sb_update("social_posts", f"id=eq.{p['id']}", {"medias": medias, "statut": "pret"})
+        sb_update("social_posts", f"id=eq.{p['id']}", {"medias": medias, "statut": "a_approuver"})
         prets.append(p["id"])
         print(f"  prêt : {p['accroche']}  (voix {'oui' if voix_ok else 'non'})")
     planif = planifier(prets)

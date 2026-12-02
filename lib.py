@@ -166,3 +166,41 @@ def resultat_composio(rep):
     if erreur or res.get("successful") is False:
         raise RuntimeError(json.dumps(erreur or res)[:600])
     return res.get("response", {}).get("data", res.get("response", res))
+
+
+# ---------- Apprentissage (2 déc. 2026, demande de Philippe) ----------
+
+def apprentissage(n=15):
+    """Ce que Philippe a approuvé / refusé à la page d'approbation, et nos posts qui
+    performent le mieux sur les réseaux : injecté dans les générateurs chaque nuit
+    pour qu'ils apprennent son goût (ce qui est bon) et le public (ce qui marche)."""
+    def lignes(rows):
+        return "\n".join(f"- [{r.get('type')}/{r.get('format')}/{r.get('look')}] {r['accroche']}" for r in rows)
+    try:
+        ok = sb_select("social_posts", f"select=accroche,type,format,look&approuve_le=not.is.null&order=approuve_le.desc&limit={n}")
+        non = sb_select("social_posts", f"select=accroche,type,format,look&statut=eq.refuse&order=cree_le.desc&limit={n}")
+        pubs = sb_select("social_publications", "statut=eq.publie&stats=not.is.null&stats=neq.{}&select=post_id,stats&order=publie_le.desc&limit=400")
+    except Exception as e:
+        print(f"  apprentissage indisponible : {e}")
+        return ""
+    score = {}
+    for p in pubs or []:
+        s = p["stats"] or {}
+        score[p["post_id"]] = score.get(p["post_id"], 0) + float(s.get("vues", 0)) + 20 * float(s.get("likes", 0)) \
+            + 40 * float(s.get("commentaires", 0)) + 60 * float(s.get("partages", 0)) + 60 * float(s.get("sauvegardes", 0))
+    top, flop = [], []
+    if len(score) >= 6:
+        tries = sorted(score, key=score.get, reverse=True)
+        def charger(ids):
+            return sb_select("social_posts", "select=accroche,type,format,look&id=in.(" + ",".join(ids) + ")") if ids else []
+        top, flop = charger(tries[:6]), charger(tries[-4:])
+    blocs = []
+    if ok:
+        blocs.append("POSTS THE OWNER APPROVED (his taste: do more like these):\n" + lignes(ok))
+    if non:
+        blocs.append("POSTS THE OWNER REJECTED (never publish these: avoid their angle, tone and format):\n" + lignes(non))
+    if top:
+        blocs.append("OUR POSTS THAT PERFORMED BEST ON THE NETWORKS (make variations):\n" + lignes(top))
+    if flop:
+        blocs.append("OUR POSTS THAT PERFORMED WORST (avoid):\n" + lignes(flop))
+    return "\n\n".join(blocs)

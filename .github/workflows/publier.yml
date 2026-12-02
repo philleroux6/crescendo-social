@@ -1,4 +1,4 @@
-# Toutes les 15 minutes : publie ce qui est arrivé à échéance sur chaque réseau (Composio).
+# Toutes les 15 minutes : publie ce que Philippe a APPROUVÉ et qui est arrivé à échéance (Composio, Upload-Post pour TikTok).
 name: Publier la file
 on:
   schedule: [{cron: "*/15 * * * *"}]
@@ -13,6 +13,10 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
       COMPOSIO_CLE: ${{ secrets.COMPOSIO_CLE }}
+      UPLOAD_POST_KEY: ${{ secrets.UPLOAD_POST_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - run: python3 -u publier.py
+      - name: Commentaire Reddit approuvé par Philippe (au plus 1 par passage)
+        run: python3 -u reddit.py publier

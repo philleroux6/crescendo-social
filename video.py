@@ -254,7 +254,7 @@ def main():
         base = f"{dt.date.today():%Y/%m}/{p['id']}"
         video = vers_github(mp4) or sb_televerser(f"{base}/video.mp4", mp4, "video/mp4")
         miniature = sb_televerser(f"{base}/miniature.jpg", jpg, "image/jpeg")
-        sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "pret", "medias": {
+        sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "a_approuver", "medias": {
             "video": video, "vertical": [miniature], "carre": [miniature], "voix": CONFIG.get("voix_off", True), "chemin": base}})
         prets[p["type"]].append(p["id"])
         print(f"  prête : {video}")

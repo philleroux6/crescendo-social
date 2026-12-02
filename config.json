@@ -21,9 +21,10 @@
       "page_id": "1396259876913597"
     },
     "tiktok": {
-      "actif": false,
+      "actif": true,
       "max_jour": 6,
-      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
+      "note": "2 déc. 2026 : publie par Upload-Post (appli TikTok auditée, vidéos publiques). Notre appli TikTok ne peut pas être auditée (outil pour nos propres comptes). Sans UPLOAD_POST_KEY → sans_compte. Rien ne sort sans l'approbation de Philippe.",
+      "upload_post_user": "crescendo"
     },
     "youtube": {
       "actif": true,
@@ -152,5 +153,14 @@
     ],
     "voix": "Charon",
     "consigne_voix": "Read this as a confident, warm North American narrator for a short social video. Natural pace, slight energy on the first sentence, no announcer voice:"
+  },
+  "reddit": {
+    "subs": [
+      "HVAC",
+      "Plumbing",
+      "sweatystartup"
+    ],
+    "par_jour": 3,
+    "note": "Réchauffement u/CrescendoCRM : commentaires utiles seulement, jamais publiés sans l'approbation de Philippe (2 déc. 2026)."
   }
 }

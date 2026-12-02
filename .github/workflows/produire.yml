@@ -22,6 +22,8 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       GH_TOKEN: ${{ github.token }}
+      COMPOSIO_CLE: ${{ secrets.COMPOSIO_CLE }}
+      ALERTE_BOITE: ${{ secrets.ALERTE_BOITE }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,6 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: "22"}
       - run: pip install -q pillow imageio-ffmpeg faster-whisper numpy
+      - name: Statistiques réelles de nos publications (pour apprendre ce qui performe)
+        run: python -u stats.py || true
       - name: Veille
         run: python -u veille.py
       - name: Rédaction des carrousels
@@ -42,6 +46,11 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Rendu, hébergement et planification des vidéos
         run: python -u video.py --max 8
+      - name: Commentaires Reddit proposés (réchauffement, jamais publiés sans approbation)
+        run: python -u reddit.py proposer || true
+      - name: Courriel du matin sur l'iCloud de Philippe (lien pour cocher ce qui sera publié)
+        if: always()
+        run: python -u matin.py
       - name: Garder les horaires actifs (GitHub les coupe après 60 jours sans commit)
         run: |
           date -u +%FT%TZ > etat/derniere-production.txt

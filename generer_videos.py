@@ -12,7 +12,7 @@ import datetime as dt
 import json
 
 from generer import accroches_recentes, liens_du_site, tendances
-from lib import CONFIG, ICI, gemini, sb_insert
+from lib import apprentissage, CONFIG, ICI, gemini, sb_insert
 from regles import verifier
 
 META = json.loads((ICI / "video/public/ecrans/meta.json").read_text())["ecrans"]
@@ -78,6 +78,8 @@ YouTube Shorts) for home service business owners.
 
 {(ICI / 'contexte/strategie.md').read_text()}
 
+{apprentissage()}
+
 TRENDING NOW among owners (YouTube, last {CONFIG['veille']['jours']} days):
 {yt_txt or '- (none today)'}
 
@@ -111,6 +113,8 @@ def prompt_longue(yt, liens, recentes):
 {(ICI / 'contexte/regles.md').read_text()}
 
 {(ICI / 'contexte/strategie.md').read_text()}
+
+{apprentissage()}
 
 TRENDING NOW: {yt_txt or '(none)'}
 TITLES ALREADY USED: {'; '.join(recentes[:30])}

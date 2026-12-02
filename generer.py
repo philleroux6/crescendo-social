@@ -8,7 +8,7 @@ import datetime as dt
 import json
 import re
 
-from lib import CONFIG, ICI, gemini, http, sb_insert, sb_select
+from lib import apprentissage, CONFIG, ICI, gemini, http, sb_insert, sb_select
 from regles import verifier
 
 FORMATS = {
@@ -101,7 +101,7 @@ def prompt(nombre, yt, rd, liens, recentes, nos_meilleurs):
     yt_txt = "\n".join(f"- [{v['ref']}] \"{v['titre']}\" ({v['auteur']}) {v['vues']:,} views, "
                        f"engagement {v['donnees'].get('engagement')}, {'SHORT' if v['donnees'].get('court') else 'long'}"
                        for v in yt)
-    bloc_meilleurs = ("OUR OWN POSTS THAT PERFORMED BEST (make variations of these):\n" + nos_meilleurs) if nos_meilleurs else ""
+    bloc_meilleurs = apprentissage()
     rd_txt = "\n".join(f"- [{r['ref']}] {r['auteur']}: \"{r['titre']}\"" for r in rd)
     return f"""You are the content lead of Crescendo CRM, a faceless brand account that posts on
 Instagram, TikTok, YouTube Shorts, Facebook, X, Threads, Pinterest and Google.
