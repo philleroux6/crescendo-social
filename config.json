@@ -169,5 +169,6 @@
     ],
     "par_jour": 3,
     "note": "Réchauffement u/CrescendoCRM : commentaires utiles seulement, jamais publiés sans l'approbation de Philippe (2 déc. 2026)."
-  }
+  },
+  "glitch_par_jour": 2
 }

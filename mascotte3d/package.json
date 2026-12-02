@@ -1,0 +1,9 @@
+{
+  "name": "mascotte3d",
+  "private": true,
+  "type": "module",
+  "description": "Gus en 3D (Three.js) et rendu image par image du format Glitch",
+  "dependencies": {
+    "puppeteer-core": "^25.19.0"
+  }
+}

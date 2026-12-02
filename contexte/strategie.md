@@ -55,3 +55,9 @@ How we adapt it (faceless, no crew of our own):
 - OUR MASCOT: one recurring cartoon handyman (always the SAME character, designed once, reused forever).
   He stars in short funny animated videos and sometimes appears in slideshows. Write scenes for him
   (what he does, his expression, one line of on-screen text) — never a voice.
+- FUNNEL MIX (owner, 2026-12-02): not only bottom-of-funnel. About half the posts are TOP of funnel (broad, saveable,
+  for anyone in or near the trades: starting a business, money, hiring, roadmaps, big mistakes, owner life), about a
+  third MIDDLE (how-tos for owners who run a crew: pricing, quotes, reviews, scheduling, getting paid), and only the
+  rest BOTTOM (one concrete thing a system/CRM does). Go from general to specific.
+- FORMAT TO COPY: @pro.glitch (cream background, "NUMBER 1 / 5", big title with an orange key word, Gus the mascot
+  pointing at the content, a dark punchline chip, one recurring example person, a question at the end).

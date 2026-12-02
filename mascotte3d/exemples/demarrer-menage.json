@@ -1,0 +1,12 @@
+{
+  "total": 5,
+  "segments": [
+    {"duree": 3.2, "surtitre": "Cleaning business · from zero", "titre": "If I started a *cleaning business* from zero, here's exactly what I'd do", "sous": "Follow Mia, a cleaner in Phoenix, step by step", "geste": "salut"},
+    {"duree": 4.2, "numero": 1, "titre": "Pick *one* service and *one* area", "visuel": {"type": "liste", "titre": "Mia's offer", "lignes": [{"t": "Recurring home cleaning only"}, {"t": "3 zip codes, 15 min apart"}, {"t": "No move-outs, no offices yet"}]}, "bulle": "Narrow = *faster* referrals", "geste": "pointe"},
+    {"duree": 4.4, "numero": 2, "titre": "Price by the *job*, not the hour", "visuel": {"type": "calcul", "titre": "3-bed house", "lignes": [{"t": "Time", "v": "3 h"}, {"t": "Supplies", "v": "$12"}, {"t": "Drive", "v": "$8"}, {"t": "Your price", "v": "$165", "surligne": true}], "total": ""}, "bulle": "$165, not *$25/hour*", "geste": "mains"},
+    {"duree": 4.2, "numero": 3, "titre": "Answer *every* call in 5 minutes", "visuel": {"type": "telephone", "lignes": [{"x": "Hi! Do you have time this week?"}, {"x": "Yes! Thursday 9 a.m. works?", "de": "moi"}, {"x": "Perfect, booked 🙌"}]}, "bulle": "First to reply *wins the job*", "geste": "tel"},
+    {"duree": 4.2, "numero": 4, "titre": "Turn one-time clients into *recurring*", "visuel": {"type": "carte", "titre": "Mia's month", "lignes": [{"t": "One-time cleans", "v": "4"}, {"t": "Every 2 weeks", "v": "11 homes"}, {"t": "Predictable revenue", "v": "$3,630", "surligne": true}]}, "bulle": "Recurring = *calm* months", "geste": "pointe"},
+    {"duree": 4.0, "numero": 5, "titre": "Ask for a *review* the same day", "visuel": {"type": "liste", "titre": "After every clean", "lignes": [{"t": "Photo of the kitchen"}, {"t": "Thank-you text"}, {"t": "Review link ⭐⭐⭐⭐⭐"}]}, "bulle": "Reviews are your *free ads*", "geste": "pouce"},
+    {"duree": 3.2, "surtitre": "Your turn", "titre": "Which step are *you* on right now?", "sous": "Tell me in the comments 👇", "geste": "rire"}
+  ]
+}

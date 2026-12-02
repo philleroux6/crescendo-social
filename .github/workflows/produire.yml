@@ -51,6 +51,13 @@ jobs:
         if: always()
         continue-on-error: true
         run: python -u video.py --max 8
+      - name: Vidéos format Glitch avec Gus (Three.js + Chrome, muettes, musique)
+        if: always()
+        continue-on-error: true
+        env: {CHROME: /usr/bin/google-chrome}
+        run: |
+          (cd mascotte3d && npm ci --no-audit --no-fund)
+          python -u glitch.py --n 2
       - name: Commentaires Reddit proposés (réchauffement, jamais publiés sans approbation)
         if: always()
         run: python -u reddit.py proposer || true
