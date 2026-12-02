@@ -1,0 +1,132 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#E9EEF3;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.164.1/build/three.module.js","three/addons/":"https://unpkg.com/three@0.164.1/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Gus, la mascotte de Crescendo, en 3D (Philippe, 2 déc. 2026 : « Gus mais plus réaliste et 3D »).
+// Source de vérité : mêmes volumes et couleurs à chaque rendu ; ?expr=content|choque|rire|decu&pose=salut|choc|pouce|repos
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const q = new URLSearchParams(location.search);
+const EXPR = q.get('expr') || 'content', POSE = q.get('pose') || 'salut';
+const W = +(q.get('w') || 720), H = +(q.get('h') || 1000);
+
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.setPixelRatio(1);
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+r.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(r.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(q.get('fond') || '#E9EEF3');
+const pmrem = new THREE.PMREMGenerator(r);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+cam.position.set(1.0, 1.9, 9.2); cam.lookAt(0, 1.55, 0);
+
+const soleil = new THREE.DirectionalLight(0xffffff, 2.2);
+soleil.position.set(3, 6, 4); soleil.castShadow = true;
+soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.radius = 6;
+Object.assign(soleil.shadow.camera, { left: -3, right: 3, top: 4, bottom: -1 });
+scene.add(soleil);
+scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x8a7a6a, 0.6));
+
+const sol = new THREE.Mesh(new THREE.CircleGeometry(3, 64), new THREE.ShadowMaterial({ opacity: 0.22 }));
+sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+
+// Matières
+const mat = (c, rough = 0.6, extra = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: rough, ...extra });
+const PEAU = mat('#E9B48F', 0.55, { sheen: 0.4, sheenColor: new THREE.Color('#ffcfb0'), clearcoat: 0.05 });
+const TUQUE = mat('#F26B1D', 0.95, { sheen: 1, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffb07a') });
+const VESTE = mat('#1E3A5F', 0.85, { sheen: 0.5, sheenColor: new THREE.Color('#5b7fa8') });
+const BANDE = mat('#0EA5E9', 0.5);
+const PANTALON = mat('#6B7280', 0.9);
+const BOTTE = mat('#4A3020', 0.45, { clearcoat: 0.4 });
+const CUIR = mat('#8B5A2B', 0.6);
+const JAUNE = mat('#FACC15', 0.35, { clearcoat: 0.6 });
+const POIL = mat('#5A3A22', 0.9);
+const BLANC = mat('#ffffff', 0.25, { clearcoat: 0.8 });
+const NOIR = mat('#141414', 0.2, { clearcoat: 1 });
+const BOUCHE = mat('#6B1E1E', 0.6);
+const METAL = mat('#B8BDC4', 0.25, { metalness: 0.9 });
+
+const add = (g, m, p = [0, 0, 0], parent = scene, s = [1, 1, 1], rot = [0, 0, 0]) => {
+  const o = new THREE.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...rot);
+  o.castShadow = true; o.receiveShadow = true; parent.add(o); return o;
+};
+const capsule = (rad, len) => new THREE.CapsuleGeometry(rad, len, 12, 32);
+const sphere = (rad) => new THREE.SphereGeometry(rad, 64, 48);
+
+const gus = new THREE.Group(); scene.add(gus);
+
+// Jambes, bottes
+for (const x of [-0.2, 0.2]) {
+  add(capsule(0.17, 0.55), PANTALON, [x, 0.55, 0], gus);
+  add(new RoundedBoxGeometry(0.34, 0.2, 0.5, 4, 0.08), BOTTE, [x, 0.1, 0.07], gus);
+}
+// Corps : veste bombée
+add(sphere(0.62), VESTE, [0, 1.38, 0], gus, [1, 0.95, 0.78]);
+add(capsule(0.5, 0.35), VESTE, [0, 1.15, 0], gus, [1.1, 1, 0.82]);
+add(new RoundedBoxGeometry(0.1, 0.95, 0.06, 3, 0.03), BANDE, [0, 1.3, 0.47], gus, [1, 1, 1], [-0.08, 0, 0]);
+// Col
+add(new THREE.TorusGeometry(0.3, 0.07, 16, 48), VESTE, [0, 1.92, 0.02], gus, [1, 1, 0.8], [Math.PI / 2, 0, 0]);
+// Ceinture à outils
+add(new THREE.TorusGeometry(0.6, 0.07, 16, 64), CUIR, [0, 0.95, 0], gus, [1, 1, 0.8], [Math.PI / 2, 0, 0]);
+add(new RoundedBoxGeometry(0.2, 0.26, 0.12, 3, 0.04), CUIR, [-0.42, 0.86, 0.36], gus, [1, 1, 1], [0, 0.5, 0]);
+add(new RoundedBoxGeometry(0.22, 0.22, 0.12, 4, 0.06), JAUNE, [0.43, 0.88, 0.35], gus, [1, 1, 1], [0, -0.5, 0]);
+add(new THREE.CylinderGeometry(0.06, 0.06, 0.13, 24), NOIR, [0.46, 0.88, 0.39], gus, [1, 1, 1], [Math.PI / 2, 0, -0.5]);
+add(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 12), METAL, [-0.5, 1.05, 0.3], gus);
+
+// Bras (pivot à l'épaule)
+const POSES = { repos: [0.15, -0.15], salut: [0.15, -2.4], choc: [2.5, -2.5], pouce: [0.6, -1.2] };
+const [ag, ad] = POSES[POSE] || POSES.repos;
+function bras(x, angle, pouce) {
+  const pivot = new THREE.Group(); pivot.position.set(x * 0.86, 1.74, 0); pivot.rotation.z = angle; gus.add(pivot);
+  add(sphere(0.17), VESTE, [0, 0, 0], pivot);
+  add(capsule(0.14, 0.62), VESTE, [0, -0.38, 0], pivot);
+  add(sphere(0.15), PEAU, [0, -0.82, 0.02], pivot, [1, 1.05, 0.9]);
+  if (pouce) add(capsule(0.045, 0.1), PEAU, [0, -0.72, 0.1], pivot, [1, 1, 1], [0.3, 0, 0]);
+}
+bras(-0.66, -ag, false); bras(0.66, -ad, POSE === 'pouce');
+
+// Tête
+add(capsule(0.2, 0.15), PEAU, [0, 2.0, 0], gus);
+const tete = new THREE.Group(); tete.position.set(0, 2.42, 0.02); gus.add(tete);
+add(sphere(0.5), PEAU, [0, 0, 0], tete, [1, 1.05, 0.95]);
+for (const x of [-0.5, 0.5]) add(sphere(0.12), PEAU, [x, -0.02, -0.02], tete, [0.6, 1, 0.8]);
+add(sphere(0.12), PEAU, [0, -0.04, 0.48], tete, [1.1, 0.95, 1]);                       // nez
+// Joues rosées
+for (const x of [-0.26, 0.26]) add(sphere(0.1), mat('#F0A08A', 0.7), [x, -0.12, 0.38], tete, [1, 0.7, 0.5]);
+// Yeux
+const E = { content: { y: 1, s: 0, b: 'sourire' }, choque: { y: 1.35, s: 0.035, b: 'o' },
+            rire: { y: 0.25, s: -0.02, b: 'rire' }, decu: { y: 0.85, s: -0.06, b: 'plat' } }[EXPR];
+for (const x of [-0.17, 0.17]) {
+  add(sphere(0.085), BLANC, [x, 0.1, 0.42], tete, [1, E.y, 0.6]);
+  if (E.y > 0.5) add(sphere(0.045), NOIR, [x + 0.01, 0.09, 0.47], tete, [1, E.y, 0.6]);
+  // sourcils
+  add(capsule(0.03, 0.12), POIL, [x, 0.26 + E.s, 0.45], tete, [1, 1, 1], [0, 0, Math.PI / 2 + (x < 0 ? 1 : -1) * (E.s < 0 ? -0.35 : 0.1)]);
+}
+// Moustache
+for (const s of [-1, 1]) add(capsule(0.06, 0.2), POIL, [s * 0.12, -0.17, 0.46], tete, [1, 1, 0.8], [0, 0, s * 1.2]);
+// Bouche
+if (E.b === 'sourire') add(new THREE.TorusGeometry(0.1, 0.022, 12, 32, Math.PI), BOUCHE, [0, -0.27, 0.43], tete, [1, 1, 1], [0, 0, Math.PI]);
+if (E.b === 'rire') add(sphere(0.11), BOUCHE, [0, -0.3, 0.41], tete, [1.2, 0.8, 0.5]);
+if (E.b === 'o') add(sphere(0.07), BOUCHE, [0, -0.31, 0.43], tete, [1, 1.3, 0.5]);
+if (E.b === 'plat') add(capsule(0.02, 0.12), BOUCHE, [0, -0.29, 0.44], tete, [1, 1, 1], [0, 0, Math.PI / 2]);
+// Tuque : calotte + revers côtelé + pompon
+add(sphere(0.53), TUQUE, [0, 0.2, -0.02], tete, [1, 0.85, 1], [0, 0, 0]).geometry =
+  new THREE.SphereGeometry(0.53, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+add(new THREE.TorusGeometry(0.5, 0.09, 20, 64), TUQUE, [0, 0.22, -0.02], tete, [1, 1, 0.98], [Math.PI / 2, 0, 0]);
+add(sphere(0.14), TUQUE, [0, 0.69, -0.02], tete);
+tete.rotation.z = EXPR === 'rire' ? 0.1 : EXPR === 'decu' ? -0.08 : 0.04;
+if (EXPR === 'rire') tete.rotation.x = -0.12;
+gus.rotation.y = -0.25;
+
+r.render(scene, cam);
+document.title = 'pret';
+</script></body></html>
