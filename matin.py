@@ -20,7 +20,15 @@ def main(essai=False):
     posts = sb_select("social_posts", "statut=eq.a_approuver&select=id,type,accroche&order=cree_le") or []
     reddit = sb_select("reddit_commentaires", "statut=eq.propose&select=subreddit,fil_titre&order=cree_le") or []
     if not posts and not reddit:
-        return print("Rien à approuver : pas de courriel.")
+        # Philippe attend ce courriel chaque matin : un silence ressemble à un oubli.
+        run = os.environ.get("GITHUB_RUN_ID")
+        lien_run = f"https://github.com/{os.environ.get('GITHUB_REPOSITORY')}/actions/runs/{run}" if run else ""
+        if essai:
+            return print("Rien à approuver (courriel d'avertissement non envoyé en essai).")
+        courriel_philippe("⚠️ Rien à approuver ce matin",
+                          "Le robot n'a rien produit cette nuit (une étape a échoué, souvent Gemini surchargé).\n"
+                          "Rien n'a été publié. La prochaine production réessaie automatiquement.\n\n" + lien_run)
+        return print("Rien à approuver : avertissement envoyé.")
     jeton = "ESSAI" if essai else sb_insert("social_approbations", [{}])[0]["jeton"]
     lien = f"{SITE}/approbation/{jeton}"
     lignes = [f"Bonjour Philippe,", "",

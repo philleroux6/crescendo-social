@@ -36,17 +36,23 @@ jobs:
       - name: Veille
         run: python -u veille.py
       - name: Rédaction des carrousels
-        run: python -u generer.py --nombre "${{ inputs.nombre || '4' }}"
+        run: python -u generer.py --nombre "${{ inputs.nombre || '4' }}" || echo "::warning::rédaction des carrousels en échec"
       - name: Rendu et planification des carrousels
         run: python -u rendre.py
       - name: Rédaction des vidéos (shorts chaque jour, vidéo longue le lundi)
+        if: always()
+        continue-on-error: true
         run: python -u generer_videos.py --shorts "${{ inputs.shorts || '6' }}" ${{ inputs.longue == 'oui' && '--longue' || '' }}
       - name: Outils de rendu vidéo
+        if: always()
         working-directory: video
         run: npm ci --no-audit --no-fund
       - name: Rendu, hébergement et planification des vidéos
+        if: always()
+        continue-on-error: true
         run: python -u video.py --max 8
       - name: Commentaires Reddit proposés (réchauffement, jamais publiés sans approbation)
+        if: always()
         run: python -u reddit.py proposer || true
       - name: Courriel du matin sur l'iCloud de Philippe (lien pour cocher ce qui sera publié)
         if: always()

@@ -89,7 +89,7 @@ def gemini(prompt, schema=None, modeles=None, temperature=0.9):
         corps["generationConfig"].update({"responseMimeType": "application/json", "responseSchema": schema})
     derniere = None
     for modele in modeles:
-        for essai in range(3):
+        for essai in range(5):
             try:
                 d = http(f"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent",
                          corps, {"x-goog-api-key": cle, "content-type": "application/json"}, delai=300)
@@ -97,8 +97,8 @@ def gemini(prompt, schema=None, modeles=None, temperature=0.9):
                 return json.loads(texte) if schema else texte
             except urllib.error.HTTPError as e:
                 derniere = f"{modele} {e.code} {e.read()[:200]!r}"
-                if e.code in (429, 500, 503) and essai < 2:
-                    time.sleep(20 * (essai + 1))
+                if e.code in (429, 500, 503) and essai < 4:  # « high demand » : souvent quelques minutes
+                    time.sleep(30 * (essai + 1))
                     continue
                 break
             except (KeyError, json.JSONDecodeError) as e:
