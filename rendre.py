@@ -191,6 +191,8 @@ def contenu_habillage(p):
 
 
 def rendre_post(p, dossier, voix=True):
+    import json as _j  # Gemini écrit parfois « \\n » en toutes lettres : on le change en vrai saut de ligne.
+    p = _j.loads(_j.dumps(p).replace("\\\\n", "\\n"))
     dossier = Path(dossier)
     dossier.mkdir(parents=True, exist_ok=True)
     import habillages

@@ -166,6 +166,17 @@ def voix_et_plan(post, dossier):
             "ext": "jpg", "ecrans": meta["ecrans"], "scenes": sortie}
 
 
+def sans_barre_n(x):
+    """Gemini écrit parfois « \\n » en toutes lettres : vu à l'écran le 1er déc. (« owners:\\nMissing »)."""
+    if isinstance(x, str):
+        return x.replace("\\n", "\n")
+    if isinstance(x, list):
+        return [sans_barre_n(v) for v in x]
+    if isinstance(x, dict):
+        return {k: sans_barre_n(v) for k, v in x.items()}
+    return x
+
+
 def plan_sans_voix(post):
     """Vidéo muette (stratégie du 1er déc. 2026) : chaque scène dure le temps de lire son texte."""
     longue = post["type"] == "longue"
@@ -217,6 +228,7 @@ def main():
         shutil.rmtree(dossier, ignore_errors=True); dossier.mkdir(parents=True)
         print(f"• {p['type']} : {p['accroche']}")
         try:
+            p = sans_barre_n(p)
             plan = voix_et_plan(p, dossier) if CONFIG.get("voix_off", True) else plan_sans_voix(p)
         except Exception as e:
             print(f"  voix/minutage raté : {e}")
