@@ -143,7 +143,7 @@
   "gemini": {
     "texte": [
       "gemini-3.5-flash",
-      "gemini-3.1-flash-lite"
+      "gemini-3.8-flash"
     ],
     "tts": [
       "gemini-3.1-flash-tts-preview",
@@ -151,7 +151,15 @@
       "gemini-2.5-flash-preview-tts"
     ],
     "voix": "Charon",
-    "consigne_voix": "Read this as a confident, warm North American narrator for a short social video. Natural pace, slight energy on the first sentence, no announcer voice:"
+    "consigne_voix": "Read this as a confident, warm North American narrator for a short social video. Natural pace, slight energy on the first sentence, no announcer voice:",
+    "secours": [
+      "gemini-3.7-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-flash-latest",
+      "gemini-flash-lite-latest"
+    ]
   },
   "reddit": {
     "subs": [

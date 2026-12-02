@@ -80,36 +80,35 @@ def sb_supprimer(chemins):
 # ---------- Gemini (niveau gratuit : jamais de facturation) ----------
 
 def gemini(prompt, schema=None, modeles=None, temperature=0.9):
-    """Texte (ou JSON si schema) ; essaie les modèles dans l'ordre, attend sur 429/503."""
+    """Texte (ou JSON si schema). Ne doit JAMAIS bloquer la production (Philippe, 2 déc. 2026) :
+    Google surcharge souvent un modèle à la fois (503 « high demand »), alors on essaie toute la
+    chaîne de secours de config.json, puis on refait des tours en attendant, jusqu'à ~20 min."""
     cle = env("GEMINI_API_KEY")
-    modeles = modeles or CONFIG["gemini"]["texte"]
+    chaine = list(dict.fromkeys((modeles or []) + CONFIG["gemini"]["texte"] + CONFIG["gemini"].get("secours", [])))
     corps = {"contents": [{"parts": [{"text": prompt}]}],
              "generationConfig": {"temperature": temperature}}
     if schema:
         corps["generationConfig"].update({"responseMimeType": "application/json", "responseSchema": schema})
-    derniere = None
-    for modele in modeles:
-        for essai in range(5):
+    erreurs = []
+    for tour in range(4):
+        for modele in chaine:
             try:
                 d = http(f"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent",
-                         corps, {"x-goog-api-key": cle, "content-type": "application/json"}, delai=300)
+                         corps, {"x-goog-api-key": cle, "content-type": "application/json"}, delai=240)
                 texte = "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"])
+                if tour or modele != chaine[0]:
+                    print(f"  gemini : réponse de {modele} (tour {tour + 1})")
                 return json.loads(texte) if schema else texte
             except urllib.error.HTTPError as e:
-                derniere = f"{modele} {e.code} {e.read()[:200]!r}"
-                if e.code in (429, 500, 503) and essai < 4:  # « high demand » : souvent quelques minutes
-                    time.sleep(30 * (essai + 1))
+                erreurs.append(f"{modele} {e.code}")
+                if e.code == 400 and schema:  # modèle sans sortie JSON (ex. Gemma) : on passe
                     continue
-                break
-            except (KeyError, json.JSONDecodeError) as e:
-                derniere = f"{modele} réponse illisible : {e}"
-                break
-            except (TimeoutError, OSError, urllib.error.URLError) as e:  # Gemini trop lent : on réessaie, puis modèle suivant
-                derniere = f"{modele} délai dépassé : {e}"
-                if essai < 1:
-                    continue
-                break
-    raise RuntimeError(f"Gemini indisponible : {derniere}")
+            except (KeyError, IndexError, json.JSONDecodeError, TimeoutError, OSError, urllib.error.URLError) as e:
+                erreurs.append(f"{modele} {type(e).__name__}")
+        if tour < 3:
+            print(f"  gemini : tous les modèles occupés (tour {tour + 1}), nouvel essai dans {2 * (tour + 1)} min")
+            time.sleep(120 * (tour + 1))
+    raise RuntimeError(f"Gemini indisponible après 4 tours : {', '.join(erreurs[-12:])}")
 
 
 def gemini_voix(texte, sortie_wav):

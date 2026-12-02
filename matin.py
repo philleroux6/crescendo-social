@@ -27,7 +27,7 @@ def main(essai=False):
             return print("Rien à approuver (courriel d'avertissement non envoyé en essai).")
         courriel_philippe("⚠️ Rien à approuver ce matin",
                           "Le robot n'a rien produit cette nuit (une étape a échoué, souvent Gemini surchargé).\n"
-                          "Rien n'a été publié. La prochaine production réessaie automatiquement.\n\n" + lien_run)
+                          "Rien n a été publié. Une production de rattrapage se lance seule à 6 h 10 ; sinon la prochaine nuit.\n\n" + lien_run)
         return print("Rien à approuver : avertissement envoyé.")
     jeton = "ESSAI" if essai else sb_insert("social_approbations", [{}])[0]["jeton"]
     lien = f"{SITE}/approbation/{jeton}"
