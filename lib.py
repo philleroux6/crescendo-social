@@ -204,3 +204,17 @@ def apprentissage(n=15):
     if flop:
         blocs.append("OUR POSTS THAT PERFORMED WORST (avoid):\n" + lignes(flop))
     return "\n\n".join(blocs)
+
+
+def courriel_philippe(sujet, corps):
+    """Alerte sur l'iCloud de Philippe (il ne lit pas les boîtes @crescendoconsultation)."""
+    import smtplib
+    import ssl
+    from email.message import EmailMessage
+    b = json.loads(env("ALERTE_BOITE"))
+    msg = EmailMessage()
+    msg["Subject"], msg["From"], msg["To"] = sujet[:200], f"Crescendo <{b['adresse']}>", os.environ.get("ALERTE_VERS", "philleroux6@icloud.com")
+    msg.set_content(corps)
+    with smtplib.SMTP_SSL(b["hote"], 465, context=ssl.create_default_context(), timeout=30) as s:
+        s.login(b["utilisateur"], b["motdepasse"])
+        s.send_message(msg)

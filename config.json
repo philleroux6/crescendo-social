@@ -22,9 +22,8 @@
     },
     "tiktok": {
       "actif": true,
-      "max_jour": 6,
-      "note": "2 déc. 2026 : publie par Upload-Post (appli TikTok auditée, vidéos publiques). Notre appli TikTok ne peut pas être auditée (outil pour nos propres comptes). Sans UPLOAD_POST_KEY → sans_compte. Rien ne sort sans l'approbation de Philippe.",
-      "upload_post_user": "crescendo"
+      "max_jour": 3,
+      "note": "2 déc. 2026 : BROUILLONS seulement (Philippe publie à la main, ne paie pas Upload-Post). Légende envoyée sur son iCloud. Max 3/jour : TikTok bloque si trop de brouillons s'accumulent (spam_risk_too_many_pending_share). Rien ne part sans son approbation."
     },
     "youtube": {
       "actif": true,

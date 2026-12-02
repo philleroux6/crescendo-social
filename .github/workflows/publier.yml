@@ -1,4 +1,4 @@
-# Toutes les 15 minutes : publie ce que Philippe a APPROUVÉ et qui est arrivé à échéance (Composio, Upload-Post pour TikTok).
+# Toutes les 15 minutes : publie ce que Philippe a APPROUVÉ et qui est arrivé à échéance (Composio ; TikTok = brouillon que Philippe publie à la main).
 name: Publier la file
 on:
   schedule: [{cron: "*/15 * * * *"}]
@@ -13,7 +13,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
       COMPOSIO_CLE: ${{ secrets.COMPOSIO_CLE }}
-      UPLOAD_POST_KEY: ${{ secrets.UPLOAD_POST_KEY }}
+      ALERTE_BOITE: ${{ secrets.ALERTE_BOITE }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4

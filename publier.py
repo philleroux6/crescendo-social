@@ -13,7 +13,7 @@ import json
 import re
 import urllib.parse
 
-from lib import CONFIG, composio, http, resultat_composio, sb_select, sb_supprimer, sb_update
+from lib import CONFIG, composio, courriel_philippe, http, resultat_composio, sb_select, sb_supprimer, sb_update
 
 P = CONFIG["plateformes"]
 
@@ -164,26 +164,20 @@ def youtube(post, m, L):
 
 
 def tiktok(post, m, L):
-    """Par Upload-Post (appli TikTok déjà auditée = vidéos PUBLIQUES), 2 déc. 2026 :
-    notre propre appli TikTok ne peut pas être auditée (outil pour nos propres comptes)."""
-    import os
-    import uuid
-    cle = os.environ.get("UPLOAD_POST_KEY")
-    if not cle:
-        raise RuntimeError("tiktok not connected: UPLOAD_POST_KEY absente (compte Upload-Post à créer)")
-    champs = {"user": P["tiktok"].get("upload_post_user", "crescendo"), "platform[]": "tiktok",
-              "video": m["video"], "title": (L["tiktok"] + " " + tags(post, 4))[:2100],
-              "privacy_level": "PUBLIC_TO_EVERYONE", "brand_organic_toggle": "true", "async_upload": "false"}
-    limite = uuid.uuid4().hex
-    corps = b"".join(f'--{limite}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
-                     for k, v in champs.items()) + f"--{limite}--\r\n".encode()
-    rep = http("https://api.upload-post.com/api/upload", corps,
-               {"Authorization": f"Apikey {cle}", "Content-Type": f"multipart/form-data; boundary={limite}",
-                "Idempotency-Key": f"crescendo-{post['id']}-tiktok"}, "POST", 600)
-    r = ((rep or {}).get("results") or {}).get("tiktok") or {}
-    if not (rep or {}).get("success") or r.get("success") is False:
-        raise RuntimeError(f"Upload-Post : {json.dumps(rep)[:400]}")
-    return str(r.get("post_id") or r.get("publish_id") or rep.get("request_id") or ""), r.get("url") or r.get("post_url")
+    """BROUILLON dans la boîte TikTok de @crescendocrm (2 déc. 2026, Philippe : « publie dans mes
+    brouillons, je vais les publier manuellement »). Notre appli TikTok n'est pas auditée : la
+    publication directe serait privée, le brouillon, lui, marche. Le brouillon n'a pas de légende :
+    elle part sur l'iCloud de Philippe, prête à copier."""
+    rep = par_atelier("TIKTOK_UPLOAD_VIDEO", {"publish": False}, "file_to_upload", m["video"], "tiktok.mp4")
+    legende = (L["tiktok"] + " " + tags(post, 4))[:2100]
+    try:
+        courriel_philippe(f"📲 Brouillon TikTok prêt : {post['accroche'][:80]}",
+                          "La vidéo est dans ta boîte TikTok (notification « brouillon » dans l'appli, compte @crescendocrm).\n\n"
+                          "Ouvre-la, colle cette légende, puis Publier :\n\n" + legende +
+                          "\n\nAstuce : active « Contenu de marque > Ta marque » si TikTok le propose.")
+    except Exception as e:
+        print(f"    tiktok : courriel de légende non envoyé ({str(e)[:120]})")
+    return ident(rep), None
 
 
 def x(post, m, L):

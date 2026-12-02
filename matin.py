@@ -6,14 +6,10 @@ tout passe par philleroux6@icloud.com.
     python3 matin.py            # envoie s'il y a quelque chose à approuver
     python3 matin.py --essai    # affiche le courriel sans l'envoyer
 """
-import json
 import os
-import smtplib
-import ssl
 import sys
-from email.message import EmailMessage
 
-from lib import sb_insert, sb_select
+from lib import courriel_philippe, sb_insert, sb_select
 
 VERS = os.environ.get("ALERTE_VERS", "philleroux6@icloud.com")
 SITE = "https://crescendoconsultation.ca"
@@ -25,7 +21,7 @@ def main(essai=False):
     reddit = sb_select("reddit_commentaires", "statut=eq.propose&select=subreddit,fil_titre&order=cree_le") or []
     if not posts and not reddit:
         return print("Rien à approuver : pas de courriel.")
-    jeton = sb_insert("social_approbations", [{}])[0]["jeton"]
+    jeton = "ESSAI" if essai else sb_insert("social_approbations", [{}])[0]["jeton"]
     lien = f"{SITE}/approbation/{jeton}"
     lignes = [f"Bonjour Philippe,", "",
               f"Le robot a préparé {len(posts)} publication(s) et {len(reddit)} commentaire(s) Reddit cette nuit.",
@@ -44,13 +40,7 @@ def main(essai=False):
     sujet = f"🗓️ À approuver : {len(posts)} publication(s)" + (f" + {len(reddit)} Reddit" if reddit else "")
     if essai:
         return print(sujet + "\n\n" + "\n".join(lignes))
-    b = json.loads(os.environ["ALERTE_BOITE"])
-    msg = EmailMessage()
-    msg["Subject"], msg["From"], msg["To"] = sujet, f"Crescendo <{b['adresse']}>", VERS
-    msg.set_content("\n".join(lignes))
-    with smtplib.SMTP_SSL(b["hote"], 465, context=ssl.create_default_context(), timeout=30) as s:
-        s.login(b["utilisateur"], b["motdepasse"])
-        s.send_message(msg)
+    courriel_philippe(sujet, "\n".join(lignes))
     print(f"Courriel envoyé à {VERS} : {sujet}")
 
 
