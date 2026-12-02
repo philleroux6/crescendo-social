@@ -45,3 +45,13 @@ How we adapt it (faceless, no crew of our own):
 - "price_check": a hypothetical owner's rate vs his real cost per hour, the math, the price he should
   charge. Make it a numbered series ("Price check #3").
 - Running jokes with the same recurring characters (our cartoon handyman and his crew).
+
+## Owner rules added 2026-12-02 (override anything above)
+- CALL TO ACTION: most posts have NONE. At most 1 in 3 ends softly with "More on our website, link in bio"
+  (or "website in the description" on YouTube). NEVER "comment X", "DM me", "I'll send you Y".
+- Do not sell the CRM in every video. Most videos are just useful or funny for owners.
+- VARIETY IS THE WHOLE POINT: never the same template, format or look twice in a row. Mix slideshows with
+  different templates, animated slideshows, animated character videos, and creator-style videos.
+- OUR MASCOT: one recurring cartoon handyman (always the SAME character, designed once, reused forever).
+  He stars in short funny animated videos and sometimes appears in slideshows. Write scenes for him
+  (what he does, his expression, one line of on-screen text) — never a voice.

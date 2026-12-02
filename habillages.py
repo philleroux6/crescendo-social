@@ -243,7 +243,7 @@ def publication(c, W, H, n=None):
     cd.ellipse((40, 44, 140, 144), fill=(14, 165, 233))
     cd.text((90, 94), "C", font=police("ui", 56), fill="white", anchor="mm")
     cd.text((165, 52), c.get("compte", "crescendo"), font=police("ui", 38), fill=(15, 15, 15))
-    cd.text((165, 100), "@crescendo.calls · 2h", font=police("ui_r", 32), fill=(110, 118, 125))
+    cd.text((165, 100), "@crescendocrm · 2h", font=police("ui_r", 32), fill=(110, 118, 125))
     y = ecrire(cd, (44, 180), c["titre"], police("ui_r", 46), cw - 88, (15, 15, 15), 1.3) + 26
     items = c["items"][: n if n is not None else len(c["items"])]
     for it in items:

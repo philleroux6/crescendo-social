@@ -3,7 +3,8 @@
 Gemini (gratuit) écrit un script scène par scène : ce que dit la voix (nombres en lettres),
 le sous-titre (nombres en chiffres) et le visuel (chiffre animé, vrai écran du CRM, liste,
 gros texte, chapitre). regles.py rejette tout ce qui viole une règle maison. video.py rend.
-Chaque short finit par « Comment CALLS » (DM automatique Meta, /api/webhooks/meta-commentaires).
+Pas de « Comment CALLS » (Philippe, 2 déc. 2026) : la plupart des shorts finissent sans appel à l'action ;
+environ 1 sur 3 a un appel doux (« plus d'infos sur notre site, lien en bio / en description »).
 
 Usage : python generer_videos.py [--shorts 6] [--longue] [--essai]
 """
@@ -61,7 +62,7 @@ REGLES_TEXTE = """WRITING RULES:
 - NO VOICE-OVER: the video plays muted with big on-screen text. 'sous' is what viewers READ, so it must be punchy
   and complete on its own (max 12 words per scene). 'dit' = the same idea in plain words (kept as alt text).
 - Only the 'systeme' format shows the CRM (2+ 'ecran' scenes). Other formats: at most 1 'ecran' scene, often none.
-- No call-to-action scene at the end (we add "Comment CALLS" ourselves). No links in the script.
+- No call-to-action scene at the end and NEVER "comment X / I'll DM you / I'll send you Y". No links in the script.
 - Never: prices of Crescendo, free trial, testimonials or 'our customers', people's names, phone numbers.
 - NO statistics and NO percentages at all ("80% of callers", "increases bookings by 40%", "studies show"): only example math with the assumptions said out loud
   ("say you miss two calls a day, at four hundred dollars a job...")."""
@@ -97,8 +98,9 @@ result first). At most 1 short in 4 may be 'systeme'. format = one of those word
 {VISUELS}
 {REGLES_TEXTE}
 
-Per short also: accroche (max 70 chars, = scene 1 subtitle idea), theme, legendes (instagram: hook + 3-5 short lines +
-'Comment CALLS for the 2-minute demo'; facebook: conversational, ends with 'Comment CALLS and I'll send you the demo';
+Per short also: accroche (max 70 chars, = scene 1 subtitle idea), theme, legendes (instagram: hook + 3-5 short lines, ending with a question
+to spark comments OR (1 time in 3 at most) a soft 'More on our website, link in bio'; facebook: conversational, same rule
+with 'link in the comments' replaced by the website; NEVER 'comment X', 'DM me', 'I'll send you';
 tiktok max 150 chars; youtube_titre max 90 chars ending with #shorts; youtube_description 2 lines + the link; x max 240
 chars incl. link; threads max 450), hashtags (3-6, no #), lien (one URL from: {', '.join(liens[:40])}).
 Return JSON: {{"videos": [...]}}"""
@@ -155,9 +157,10 @@ def nettoyer_visuel(v, sous):
     return {"t": "accroche", "texte": (v.get("texte") or sous)[:120]}
 
 
-FIN_SHORT = {"dit": "Want to see it running for your business? Comment CALLS and I will send you the two-minute demo.",
-             "sous": "Want to see it running for your business? Comment CALLS and I’ll send you the 2-minute demo.",
-             "v": {"t": "fin", "titre": "Comment “CALLS”", "lien": "I’ll DM you the 2-minute demo"}}
+# Appel à l'action DOUX et rare (Philippe, 2 déc. 2026) : jamais « Comment CALLS / on t'envoie X ».
+FIN_SHORT = {"dit": "More tips like this on our website, link in bio.",
+             "sous": "More on our website. Link in bio.",
+             "v": {"t": "fin", "titre": "More on our website", "lien": "Link in bio"}}
 FIN_LONGUE = {"dit": "If you want to see this running on your own business, the link is in the description. Thanks for watching.",
               "sous": "If you want to see this running on your own business, the link is in the description. Thanks for watching.",
               "v": {"t": "fin", "titre": "See it on your business", "lien": "crescendoconsultation.ca/ca"}}
@@ -167,7 +170,9 @@ def preparer(v, type_):
     permis = set(liens_du_site()) | set(CONFIG["liens"].values()) | {CONFIG["lien_defaut"]}
     scenes = [{"dit": s["dit"].strip(), "sous": (s.get("sous") or s["dit"]).strip(), "v": nettoyer_visuel(s.get("v") or {}, s.get("sous") or s["dit"])}
               for s in v["scenes"] if s.get("dit", "").strip()]
-    scenes.append(FIN_SHORT if type_ == "short" else FIN_LONGUE)
+    import random
+    if type_ != "short" or random.random() < 0.33:  # la plupart des shorts finissent sans appel à l'action
+        scenes.append(FIN_SHORT if type_ == "short" else FIN_LONGUE)
     lien = v.get("lien") if v.get("lien") in permis else CONFIG["lien_defaut"]
     legendes = {k: str(x) for k, x in (v.get("legendes") or {}).items()}
     return {"type": type_, "format": v.get("format") or type_, "theme": v.get("theme", ""), "accroche": v["accroche"][:110],
