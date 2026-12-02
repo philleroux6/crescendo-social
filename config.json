@@ -21,30 +21,35 @@
       "page_id": "1396259876913597"
     },
     "tiktok": {
-      "actif": true,
-      "max_jour": 6
+      "actif": false,
+      "max_jour": 6,
+      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
     },
     "youtube": {
       "actif": true,
       "max_jour": 6
     },
     "x": {
-      "actif": true,
-      "max_jour": 10
+      "actif": false,
+      "max_jour": 10,
+      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
     },
     "threads": {
-      "actif": true,
-      "max_jour": 10
+      "actif": false,
+      "max_jour": 10,
+      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
     },
     "pinterest": {
-      "actif": true,
+      "actif": false,
       "max_jour": 4,
-      "board_id": ""
+      "board_id": "",
+      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
     },
     "gbp": {
-      "actif": true,
+      "actif": false,
       "max_jour": 1,
-      "location_name": ""
+      "location_name": "",
+      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
     },
     "linkedin": {
       "actif": false,

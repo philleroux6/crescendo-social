@@ -227,7 +227,11 @@ def creneaux_libres(nombre, type_="carrousel"):
     (config.json → heures_par_type) et son réseau témoin pour savoir quels créneaux sont pris."""
     tz = ZoneInfo(CONFIG["fuseau"])
     heures = CONFIG.get("heures_par_type", {}).get(type_, CONFIG["heures"])
-    temoin = CONFIG.get("plateforme_temoin", {}).get(type_, "instagram")
+    # Témoin = 1er réseau actif du type : c'est lui qui reçoit l'heure exacte du créneau
+    # (les suivants sont décalés de 3 min), donc le seul qui permet de voir les créneaux pris.
+    permis = CONFIG.get("par_type", {}).get(type_)
+    actifs = [k for k, v in CONFIG["plateformes"].items() if v["actif"] and (permis is None or k in permis)]
+    temoin = actifs[0] if actifs else "instagram"
     pris = {r["prevu_le"][:16] for r in sb_select(
         "social_publications", f"plateforme=eq.{temoin}&statut=in.(a_publier,publie,sans_compte)"
         f"&prevu_le=gte.{dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%M')}&select=prevu_le")}
