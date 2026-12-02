@@ -153,7 +153,14 @@ def youtube(post, m, L):
         "title": titre[:100], "description": utm(L["youtube_description"], "youtube") + "\n\n" + tags(post),
         "categoryId": "27", "privacyStatus": "public", "tags": post["hashtags"]}, "videoFile", m["video"],
         "longue.mp4" if post.get("type") == "longue" else "short.mp4")
-    return ident(rep), None
+    vid = ident(rep)
+    if not vid:  # réponse parfois imbriquée en texte JSON : on cherche l'id vidéo YouTube (11 caractères)
+        trouve = re.search(r'\\?"id\\?"\s*:\s*\\?"([A-Za-z0-9_-]{11})\\?"', json.dumps(rep))
+        vid = trouve.group(1) if trouve else None
+        if not vid:
+            print(f"    youtube : id introuvable dans la réponse {json.dumps(rep)[:300]}")
+    return vid, (f"https://youtube.com/shorts/{vid}" if vid and post.get("type") != "longue"
+                 else f"https://youtu.be/{vid}" if vid else None)
 
 
 def tiktok(post, m, L):
