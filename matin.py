@@ -32,8 +32,8 @@ def main(essai=False):
     jeton = "ESSAI" if essai else sb_insert("social_approbations", [{}])[0]["jeton"]
     lien = f"{SITE}/approbation/{jeton}"
     lignes = [f"Bonjour Philippe,", "",
-              f"Le robot a préparé {len(posts)} publication(s) et {len(reddit)} commentaire(s) Reddit cette nuit.",
-              "Rien ne sera publié tant que tu ne l'as pas coché :", "", f"👉 {lien}", ""]
+              f"En attente : {len(posts)} publication(s) et {len(reddit)} commentaire(s) Reddit (cette nuit + jours précédents non traités).",
+              "Rien ne sera publié tant que tu ne l'as pas approuvé. La page classe tout par journée :", "", f"👉 {lien}", ""]
     if posts:
         lignes.append("PUBLICATIONS")
         lignes += [f"• {NOMS.get(p.get('type'), 'Post')} : {p['accroche']}" for p in posts]
@@ -42,7 +42,7 @@ def main(essai=False):
         lignes.append("COMMENTAIRES REDDIT (réchauffement de u/CrescendoCRM)")
         lignes += [f"• r/{r['subreddit']} : {r['fil_titre']}" for r in reddit]
         lignes.append("")
-    lignes += ["Ce qui n'est pas coché est refusé et ne sera jamais publié.",
+    lignes += ["Ce que tu ne touches pas reste en attente : tu peux le publier un autre jour.",
                "Tes choix servent à entraîner le robot (ce que tu aimes, ce que tu refuses).",
                "Le lien est valide 4 jours.", "", "— Le robot de contenu Crescendo"]
     sujet = f"🗓️ À approuver : {len(posts)} publication(s)" + (f" + {len(reddit)} Reddit" if reddit else "")

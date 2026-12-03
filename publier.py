@@ -210,10 +210,17 @@ def main():
     a = ap.parse_args()
     maintenant = dt.datetime.now(dt.timezone.utc)
     iso = maintenant.strftime("%Y-%m-%dT%H:%M:%S")
-    # 1. trop vieux → expire
+    # 1. trop vieux → expire, SAUF si le post attend encore l'approbation de Philippe :
+    #    il reste en attente (page par journée) et sera replanifié s'il l'approuve (3 déc.).
     if not a.essai:
-        sb_update("social_publications", f"statut=eq.a_publier&prevu_le=lt.{(maintenant - dt.timedelta(hours=24)).isoformat()}",
-                  {"statut": "expire"})
+        vieilles = sb_select("social_publications", f"statut=eq.a_publier&prevu_le=lt.{(maintenant - dt.timedelta(hours=24)).isoformat()}"
+                             "&select=id,post_id&limit=500") or []
+        if vieilles:
+            pids = ",".join(sorted({v["post_id"] for v in vieilles}))
+            en_attente = {p["id"] for p in sb_select("social_posts", f"id=in.({pids})&statut=eq.a_approuver&select=id") or []}
+            for v in vieilles:
+                if v["post_id"] not in en_attente:
+                    sb_update("social_publications", f"id=eq.{v['id']}", {"statut": "expire"})
     dues = sb_select("social_publications", f"statut=eq.a_publier&prevu_le=lte.{iso}&order=prevu_le.asc&limit=60"
                      "&select=id,post_id,plateforme,essais")
     if not dues:
@@ -266,7 +273,7 @@ def main():
 def nettoyer(essai):
     """Libère le stockage : médias des posts de plus de N jours dont plus rien n'attend."""
     limite = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=CONFIG["retention_medias_jours"])).isoformat()
-    vieux = sb_select("social_posts", f"cree_le=lt.{limite}&medias->>chemin=not.is.null&select=id,medias&limit=50")
+    vieux = sb_select("social_posts", f"cree_le=lt.{limite}&statut=neq.a_approuver&medias->>chemin=not.is.null&select=id,medias&limit=50")
     for p in vieux:
         attente = sb_select("social_publications", f"post_id=eq.{p['id']}&statut=eq.a_publier&select=id&limit=1")
         if attente or essai:
