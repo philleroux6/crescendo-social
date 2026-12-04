@@ -24,6 +24,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       COMPOSIO_CLE: ${{ secrets.COMPOSIO_CLE }}
       ALERTE_BOITE: ${{ secrets.ALERTE_BOITE }}
+      QUORA_COOKIES: ${{ secrets.QUORA_COOKIES }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,6 +62,11 @@ jobs:
       - name: Commentaires Reddit proposés (réchauffement, jamais publiés sans approbation)
         if: always()
         run: python -u reddit.py proposer || true
+      - name: Réponses Quora proposées (jamais publiées sans approbation)
+        if: always()
+        run: |
+          pip install -q curl_cffi
+          python -u quora.py proposer || true
       - name: Courriel du matin sur l'iCloud de Philippe (lien pour cocher ce qui sera publié)
         if: always()
         run: python -u matin.py

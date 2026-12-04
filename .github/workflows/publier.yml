@@ -15,8 +15,14 @@ jobs:
       COMPOSIO_CLE: ${{ secrets.COMPOSIO_CLE }}
       ALERTE_BOITE: ${{ secrets.ALERTE_BOITE }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      QUORA_COOKIES: ${{ secrets.QUORA_COOKIES }}
     steps:
       - uses: actions/checkout@v4
       - run: python3 -u publier.py
       - name: Commentaire Reddit approuvé par Philippe (au plus 1 par passage)
         run: python3 -u reddit.py publier
+      - name: Réponse Quora approuvée par Philippe (au plus 1 par passage, 3 h d'écart)
+        if: always()
+        run: |
+          python3 -m pip install -q curl_cffi
+          python3 -u quora.py publier || true

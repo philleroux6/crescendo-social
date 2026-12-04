@@ -170,5 +170,22 @@
     "par_jour": 3,
     "note": "Réchauffement u/CrescendoCRM : commentaires utiles seulement, jamais publiés sans l'approbation de Philippe (2 déc. 2026)."
   },
-  "glitch_par_jour": 2
+  "glitch_par_jour": 2,
+  "quora": {
+    "par_jour": 3,
+    "max_jour": 3,
+    "ecart_heures": 3,
+    "max_reponses": 40,
+    "hashes": {},
+    "note": "4 déc. 2026 : réponses Quora proposées la nuit, publiées seulement après l'approbation de Philippe (max 3/jour, 3 h d'écart). Cookie = secret QUORA_COOKIES.",
+    "departs": [
+      "https://www.quora.com/How-much-should-I-charge-for-house-cleaning",
+      "https://www.quora.com/How-do-I-start-a-landscaping-business",
+      "https://www.quora.com/How-do-I-grow-my-cleaning-business",
+      "https://www.quora.com/How-do-I-start-a-pressure-washing-business",
+      "https://www.quora.com/How-do-I-start-a-house-cleaning-business"
+    ],
+    "metier": "clean|maid|janitor|plumb|hvac|furnace|air-condition|landscap|lawn|roof|handyman|pressure-wash|power-wash|paint|contractor|electrician|pest|snow|window-wash|gutter|carpet|junk|moving-company|home-service",
+    "affaires": "business|company|customers|clients|charge|pricing|price|quote|estimate|hire|hiring|employees|leads|start|grow|market|profit|per-hour|rates"
+  }
 }

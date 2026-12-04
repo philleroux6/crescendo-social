@@ -63,8 +63,8 @@ def enfants(obj):
 
 def gouts():
     """Commentaires que Philippe a approuvés / refusés : il nous apprend son goût."""
-    ok = sb_select("reddit_commentaires", "statut=in.(approuve,publie)&select=texte&order=cree_le.desc&limit=6") or []
-    non = sb_select("reddit_commentaires", "statut=eq.refuse&select=texte&order=cree_le.desc&limit=6") or []
+    ok = sb_select("reddit_commentaires", "plateforme=eq.reddit&statut=in.(approuve,publie)&select=texte&order=cree_le.desc&limit=6") or []
+    non = sb_select("reddit_commentaires", "plateforme=eq.reddit&statut=eq.refuse&select=texte&order=cree_le.desc&limit=6") or []
     b = []
     if ok:
         b.append("COMMENTS THE OWNER APPROVED (match this style):\n" + "\n".join(f"- {r['texte'][:300]}" for r in ok))
@@ -74,7 +74,7 @@ def gouts():
 
 
 def proposer():
-    deja = {r["fil_id"] for r in sb_select("reddit_commentaires", "select=fil_id&order=cree_le.desc&limit=500") or []}
+    deja = {r["fil_id"] for r in sb_select("reddit_commentaires", "plateforme=eq.reddit&select=fil_id&order=cree_le.desc&limit=500") or []}
     maintenant = dt.datetime.now(dt.timezone.utc).timestamp()
     candidats = []
     for sub in SUBS:
@@ -116,17 +116,17 @@ def proposer():
         par_sub[sub] = par_sub.get(sub, 0) + 1
         print(f"  proposé r/{sub} : {d.get('title', '')[:70]}")
     # Une proposition non traitée en 2 jours ne vaut plus rien (fil trop vieux).
-    sb_update("reddit_commentaires", f"statut=eq.propose&cree_le=lt.{(dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).isoformat()}",
+    sb_update("reddit_commentaires", f"plateforme=eq.reddit&statut=eq.propose&cree_le=lt.{(dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).isoformat()}",
               {"statut": "expire"})
     print(f"{gardes} commentaire(s) Reddit proposé(s)")
 
 
 def publier():
     maintenant = dt.datetime.now(dt.timezone.utc)
-    dernier = sb_select("reddit_commentaires", "statut=eq.publie&select=publie_le&order=publie_le.desc&limit=1")
+    dernier = sb_select("reddit_commentaires", "plateforme=eq.reddit&statut=eq.publie&select=publie_le&order=publie_le.desc&limit=1")
     if dernier and maintenant - dt.datetime.fromisoformat(dernier[0]["publie_le"]) < dt.timedelta(minutes=40):
         return print("reddit : dernier commentaire il y a moins de 40 min, on attend")
-    c = sb_select("reddit_commentaires", "statut=eq.approuve&select=id,fil_id,texte&order=approuve_le.asc&limit=1")
+    c = sb_select("reddit_commentaires", "plateforme=eq.reddit&statut=eq.approuve&select=id,fil_id,texte&order=approuve_le.asc&limit=1")
     if not c:
         return print("reddit : rien d'approuvé à publier")
     c = c[0]
