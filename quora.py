@@ -74,7 +74,10 @@ def trouver_hash(s, html, nom):
     fixe = (Q.get("hashes") or {}).get(nom)
     if fixe:
         return fixe
-    for url in dict.fromkeys(re.findall(r"""src=['"](https://qsbr[^'"]+\.(?:webpack|js))['"]""", html)):
+    # La page liste tous ses morceaux JS (rspack) ; la mutation est dans « Modals-Editor ».
+    urls = list(dict.fromkeys(re.findall(r"(https://qsbr\.cf2\.quoracdn\.net/[^\"'\\\s]+\.(?:webpack|js))", html)))
+    urls.sort(key=lambda u: 0 if "Editor" in u else 1 if "nswer" in u else 2)
+    for url in urls[:40]:
         try:
             js = s.get(url, timeout=30).text
         except Exception:
@@ -283,13 +286,17 @@ def publier():
         sb_update(TABLE, f"id=eq.{c['id']}", {"erreur": "hash de la mutation introuvable (Quora a changé ?)"})
         return print("quora : hash introuvable, réponse gardée en approuvé")
     corps = {"queryName": MUTATION, "extensions": {"hash": h},
-             "variables": {"input": {"questionId": int(c["fil_id"]), "content": json.dumps(sections(c["texte"]))}}}
+             # Variables à plat, comme l'éditeur de Quora (chunk Modals-Editor, 4 déc. 2026).
+             "variables": {"qid": int(c["fil_id"]), "content": json.dumps(sections(c["texte"])),
+                           "tribeId": None, "businessUid": None, "businessCustomAction": None,
+                           "accessOption": None, "captcha": None}}
     try:
         entetes = {"quora-formkey": fk, "content-type": "application/json", "origin": BASE, "referer": c["fil_url"]}
         # Quora : les Query passent par gql_para_POST, les Mutation par gql_POST (bundle « common », 4 déc.).
         r = s.post(f"{BASE}/graphql/gql_POST?q={MUTATION}", json=corps, timeout=60, headers=entetes)
         rep = r.json()
-        if r.status_code != 200 or rep.get("errors"):
+        sortie = ((rep.get("data") or {}).get("answerSubmit") or {})
+        if r.status_code != 200 or rep.get("errors") or not (sortie.get("success") or sortie.get("status") == "success"):
             raise RuntimeError(f"HTTP {r.status_code} {json.dumps(rep)[:300]}")
         lien = re.search(r'"(?:url|permaUrl)"\s*:\s*"([^"]*/answer/[^"]+)"', json.dumps(rep))
         sb_update(TABLE, f"id=eq.{c['id']}", {
@@ -305,7 +312,7 @@ def verifier():
     s = session()
     html = s.get(BASE, timeout=30).text
     print("connecté :", connecte(html), "| formkey :", bool(formkey(html)))
-    nom = re.search(r'"(?:profileUrl|names)"\s*:\s*"?([^",\]]+)', html)
+    nom = re.search(r'/profile/([\w-]+)', s.get(f"{BASE}/settings", timeout=30).text)
     print("compte :", nom.group(1) if nom else "?")
     print("hash mutation :", trouver_hash(s, html, MUTATION))
 
