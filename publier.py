@@ -233,6 +233,7 @@ def main():
         compte[f["plateforme"]] = compte.get(f["plateforme"], 0) + 1
     posts = {p["id"]: p for p in sb_select("social_posts", "select=*&id=in.(" + ",".join({d["post_id"] for d in dues}) + ")")}
     absents = set()
+    ce_passage = set()  # 4 déc. : au plus 1 publication par réseau par passage (jamais en paquet si GitHub est en retard)
     for d in dues:
         pl, post = d["plateforme"], posts.get(d["post_id"])
         if not post or post["statut"] != "pret" or not P.get(pl, {}).get("actif"):
@@ -242,8 +243,9 @@ def main():
                 sb_update("social_publications", f"id=eq.{d['id']}", {"statut": "sans_compte",
                           "erreur": f"{pl} non connecté (ou {REQUIS.get(pl, 'compte')} manquant dans config.json)"})
             continue
-        if compte.get(pl, 0) >= P[pl]["max_jour"]:
+        if compte.get(pl, 0) >= P[pl]["max_jour"] or pl in ce_passage:
             continue
+        ce_passage.add(pl)
         print(f"→ {pl:<9} {post['accroche'][:60]}")
         if a.essai:
             continue
