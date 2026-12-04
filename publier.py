@@ -81,6 +81,30 @@ print(json.dumps({{"res": res, "err": str(err) if err else None}}, default=str)[
     brut = json.dumps(rep)
     if not re.search(r'\\*"err\\*": null', brut):
         raise RuntimeError(brut[:600])
+    # 4 déc. 2026 : lire la VRAIE réponse de l'outil (imprimée dans stdout) ; avant, un refus
+    # de TikTok/YouTube passait pour « publié (None) ».
+    sortie = ""
+    def chercher(o):
+        nonlocal sortie
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k == "stdout" and isinstance(v, str):
+                    sortie = v
+                else:
+                    chercher(v)
+        elif isinstance(o, list):
+            for v in o:
+                chercher(v)
+    chercher(rep)
+    ligne = next((l for l in reversed(sortie.splitlines()) if l.startswith('{"res"')), None)
+    if ligne:
+        try:
+            res = json.loads(ligne).get("res")
+        except ValueError:
+            return rep
+        if isinstance(res, dict) and (res.get("successful") is False or res.get("error")):
+            raise RuntimeError(json.dumps(res)[:600])
+        return res
     return rep
 
 
