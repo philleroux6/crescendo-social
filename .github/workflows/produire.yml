@@ -67,6 +67,9 @@ jobs:
         run: |
           pip install -q curl_cffi
           python -u quora.py proposer || true
+      - name: Radar Quora (questions d'entrepreneurs → pistes Semi-chaud du CRM)
+        if: always()
+        run: python -u radar_quora.py || true
       - name: Courriel du matin sur l'iCloud de Philippe (lien pour cocher ce qui sera publié)
         if: always()
         run: python -u matin.py

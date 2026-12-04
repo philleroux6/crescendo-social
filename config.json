@@ -187,5 +187,20 @@
     ],
     "metier": "clean|maid|janitor|plumb|hvac|furnace|air-condition|landscap|lawn|roof|handyman|pressure-wash|power-wash|paint|contractor|electrician|pest|snow|window-wash|gutter|carpet|junk|moving-company|home-service",
     "affaires": "business|company|customers|clients|charge|pricing|price|quote|estimate|hire|hiring|employees|leads|start|grow|market|profit|per-hour|rates"
+  },
+  "radar_quora": {
+    "departs": [
+      "https://www.quora.com/How-do-I-get-more-customers-for-my-cleaning-business",
+      "https://www.quora.com/How-do-I-grow-my-cleaning-business",
+      "https://www.quora.com/How-do-I-start-a-pressure-washing-business",
+      "https://www.quora.com/How-do-I-start-a-landscaping-business",
+      "https://www.quora.com/How-do-I-start-a-house-cleaning-business"
+    ],
+    "signal": "customers|clients|leads|calls|quote|estimate|follow|invoice|billing|schedul|software|app|crm|review|website|marketing|grow|get-more|no-business|slow|struggl|price|pricing|charge",
+    "qid_min": 150000000,
+    "pages_max": 60,
+    "departs_par_passage": 8,
+    "max_notes": 45,
+    "note": "4 déc. 2026 : lecture anonyme gratuite ; qid_min = approximation de « récent » (Quora ne donne pas la date)."
   }
 }
