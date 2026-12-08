@@ -72,6 +72,6 @@ def verifier(p):
     if len(p.get("accroche", "")) > 110:
         fautes.append("accroche trop longue")
     lien = p.get("lien") or ""
-    if lien and not lien.startswith("https://crescendoconsultation.ca/"):
+    if lien and not lien.startswith("https://getcrescendo.ca/"):
         fautes.append("lien hors du site")
     return fautes

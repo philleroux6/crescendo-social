@@ -3,7 +3,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from regles import verifier
 
 def post(**k):
-    p = {"accroche": "HVAC owners: 3 quote mistakes", "lien": "https://crescendoconsultation.ca/ca/tools",
+    p = {"accroche": "HVAC owners: 3 quote mistakes", "lien": "https://getcrescendo.ca/ca/tools",
          "slides": [{"titre": "A", "texte": "b"}] * 4, "legendes": {"x": "ok"}}
     p.update(k); return p
 

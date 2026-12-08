@@ -21,7 +21,7 @@ P = CONFIG["plateformes"]
 def utm(texte, plateforme):
     def ajoute(m):
         u = m.group(0)
-        if "crescendoconsultation.ca" not in u or "utm_" in u:
+        if "getcrescendo.ca" not in u or "utm_" in u:
             return u
         fin = re.search(r"[.,)]+$", u)
         coeur = u[:fin.start()] if fin else u

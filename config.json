@@ -1,6 +1,6 @@
 {
-  "site": "https://crescendoconsultation.ca",
-  "lien_defaut": "https://crescendoconsultation.ca/ca",
+  "site": "https://getcrescendo.ca",
+  "lien_defaut": "https://getcrescendo.ca/ca",
   "concepts_par_jour": 4,
   "fuseau": "America/Toronto",
   "heures": [
@@ -79,11 +79,11 @@
     "note_reddit": "Reddit refuse les flux RSS aux robots (429/404 depuis GitHub) : vide. Remettre des noms pour réessayer."
   },
   "liens": {
-    "outils": "https://crescendoconsultation.ca/ca/tools",
-    "soumission": "https://crescendoconsultation.ca/ca/quote-template",
-    "facture": "https://crescendoconsultation.ca/ca/invoice-template",
-    "guides": "https://crescendoconsultation.ca/ca/guides",
-    "prix": "https://crescendoconsultation.ca/ca/pricing"
+    "outils": "https://getcrescendo.ca/ca/tools",
+    "soumission": "https://getcrescendo.ca/ca/quote-template",
+    "facture": "https://getcrescendo.ca/ca/invoice-template",
+    "guides": "https://getcrescendo.ca/ca/guides",
+    "prix": "https://getcrescendo.ca/ca/pricing"
   },
   "retention_medias_jours": 21,
   "shorts_par_jour": 6,

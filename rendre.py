@@ -87,7 +87,7 @@ def diapo(slide, i, n, format_, vertical, cta=False):
         f2, l2, p2 = bloc(d, slide["texte"], CORPS, 500, 46, 34, larg, 300, 1.3)
         y = ecrire(d, m, y + 40, l2, f2, p2, SABLE)
         d.rounded_rectangle((m, y + 60, m + 640, y + 160), 50, fill=PAPIER)
-        d.text((m + 44, y + 84), "crescendoconsultation.ca", font=police(CORPS, 44, 650), fill=BLEU_FONCE)
+        d.text((m + 44, y + 84), "getcrescendo.ca", font=police(CORPS, 44, 650), fill=BLEU_FONCE)
     elif couverture:
         d.rectangle((m, haut + 10, m + 120, haut + 22), fill=BLEU)
         f, l, p = bloc(d, slide["titre"], TITRE, 800, 128, 64, larg, (bas - haut) * 0.62)
@@ -106,7 +106,7 @@ def diapo(slide, i, n, format_, vertical, cta=False):
         ecrire(d, m, y + 40, l2, f2, p2, ARDOISE)
     if not cta:
         pied = police(CORPS, 32, 500)
-        d.text((m, bas + 50 if not vertical else bas + 20), "crescendoconsultation.ca", font=pied,
+        d.text((m, bas + 50 if not vertical else bas + 20), "getcrescendo.ca", font=pied,
                fill=GRIS if not clair else (110, 117, 132))
         if not couverture:
             d.text((W - m - 80, bas + 50 if not vertical else bas + 20), f"{i + 1}/{n}", font=pied, fill=(110, 117, 132))

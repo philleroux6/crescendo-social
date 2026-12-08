@@ -163,7 +163,7 @@ FIN_SHORT = {"dit": "More tips like this on our website, link in bio.",
              "v": {"t": "fin", "titre": "More on our website", "lien": "Link in bio"}}
 FIN_LONGUE = {"dit": "If you want to see this running on your own business, the link is in the description. Thanks for watching.",
               "sous": "If you want to see this running on your own business, the link is in the description. Thanks for watching.",
-              "v": {"t": "fin", "titre": "See it on your business", "lien": "crescendoconsultation.ca/ca"}}
+              "v": {"t": "fin", "titre": "See it on your business", "lien": "getcrescendo.ca/ca"}}
 
 
 def preparer(v, type_):

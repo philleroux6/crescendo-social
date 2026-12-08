@@ -223,7 +223,7 @@ export function Short({ plan }: { plan: PlanS }) {
           </p>
         </div>
       )}
-      {!estFin && <p style={{ position: 'absolute', bottom: 90, width: '100%', textAlign: 'center', margin: 0, fontFamily: TEXTE, fontWeight: 700, fontSize: 32, color: 'rgba(255,255,255,.55)' }}>crescendoconsultation.ca</p>}
+      {!estFin && <p style={{ position: 'absolute', bottom: 90, width: '100%', textAlign: 'center', margin: 0, fontFamily: TEXTE, fontWeight: 700, fontSize: 32, color: 'rgba(255,255,255,.55)' }}>getcrescendo.ca</p>}
       <AbsoluteFill style={{ background: '#fff', opacity: eclair }} />
     </AbsoluteFill>
   );

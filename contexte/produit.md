@@ -17,11 +17,11 @@ What it does:
 - Missed-call text-back (automatic text after a missed call) on the Growth plan.
 
 Free resources on the site (good links for posts):
-- Free tools and calculators: https://crescendoconsultation.ca/ca/tools
-- Free quote template: https://crescendoconsultation.ca/ca/quote-template
-- Free invoice template: https://crescendoconsultation.ca/ca/invoice-template
-- Guides: https://crescendoconsultation.ca/ca/guides
-- Pricing: https://crescendoconsultation.ca/ca/pricing
+- Free tools and calculators: https://getcrescendo.ca/ca/tools
+- Free quote template: https://getcrescendo.ca/ca/quote-template
+- Free invoice template: https://getcrescendo.ca/ca/invoice-template
+- Guides: https://getcrescendo.ca/ca/guides
+- Pricing: https://getcrescendo.ca/ca/pricing
 
 NEVER claim: a number of customers, results achieved by customers, testimonials, reviews,
 integrations not listed, online payment processing, a free trial, AI features not listed,

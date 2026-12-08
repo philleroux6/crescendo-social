@@ -84,7 +84,7 @@ def liens_du_site():
         xml = http(CONFIG["site"] + "/sitemap.xml", brut=True).decode()
     except Exception:
         return list(CONFIG["liens"].values())
-    urls = sorted(set(re.findall(r"<loc>(https://crescendoconsultation\.ca/ca/(?:guides|tools)[^<]*)</loc>", xml)))
+    urls = sorted(set(re.findall(r"<loc>(https://getcrescendo\.ca/ca/(?:guides|tools)[^<]*)</loc>", xml)))
     return urls[:60] or list(CONFIG["liens"].values())
 
 

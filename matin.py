@@ -12,7 +12,7 @@ import sys
 from lib import courriel_philippe, sb_insert, sb_select
 
 VERS = os.environ.get("ALERTE_VERS", "philleroux6@icloud.com")
-SITE = "https://crescendoconsultation.ca"
+SITE = "https://getcrescendo.ca"
 NOMS = {"carrousel": "Carrousel", "short": "Vidéo courte", "longue": "Vidéo longue"}
 
 

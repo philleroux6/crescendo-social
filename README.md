@@ -27,7 +27,7 @@ En local : `. ./.env.local.sh` puis `python generer.py --essai` et `python rendr
 ## Vidéos (30 nov. 2026)
 - `generer_videos.py` : Gemini écrit les shorts (6/jour, `shorts_par_jour`) et une vidéo longue YouTube le lundi
   (`jour_video_longue`) scène par scène (voix, sous-titre, visuel). Chaque short finit par « Comment CALLS »
-  (DM automatique Meta côté crescendoconsultation.ca).
+  (DM automatique Meta côté getcrescendo.ca).
 - `video.py` : voix Gemini Charon → Whisper (minutage des mots) → Remotion (`video/`, vrais écrans du compte démo)
   → vidéo attachée à la release `medias-AAAA-MM` du dépôt (gratuit, pas de plafond de sortie), miniature sur Supabase.
 - Réseaux par type : `config.json → par_type` (YouTube = vidéos seulement, 6 envois/jour au plus par l'API).
