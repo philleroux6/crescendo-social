@@ -203,6 +203,16 @@ def apprentissage(n=15):
         blocs.append("OUR POSTS THAT PERFORMED BEST ON THE NETWORKS (make variations):\n" + lignes(top))
     if flop:
         blocs.append("OUR POSTS THAT PERFORMED WORST (avoid):\n" + lignes(flop))
+    # La formule de la revue hebdomadaire (revue.py) : des principes, jamais des posts à refaire.
+    try:
+        f = sb_select("social_lecons", "select=formule,bilan&order=semaine.desc&limit=1") or []
+        if f and f[0].get("formule"):
+            b = f[0].get("bilan") or {}
+            blocs.append("OUR FORMULA, learned from weekly reviews of real results (apply the principles to NEW ideas; "
+                         "never remake a past post):\n" + f[0]["formule"]
+                         + ("\nTo test this week: " + "; ".join(b.get("a_tester", [])[:4]) if b.get("a_tester") else ""))
+    except Exception as e:
+        print(f"  formule indisponible : {e}")
     return "\n\n".join(blocs)
 
 

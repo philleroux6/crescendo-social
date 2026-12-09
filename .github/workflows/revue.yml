@@ -1,0 +1,19 @@
+# Revue des publications à la main (la revue du lundi tourne aussi dans produire.yml).
+name: Revue des publications
+on:
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  revue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      COMPOSIO_CLE: ${{ secrets.COMPOSIO_CLE }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u stats.py || true
+      - run: python3 -u revue.py --forcer

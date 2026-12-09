@@ -35,6 +35,8 @@ jobs:
       - run: pip install -q pillow imageio-ffmpeg faster-whisper numpy
       - name: Statistiques réelles de nos publications (pour apprendre ce qui performe)
         run: python -u stats.py || true
+      - name: Revue hebdomadaire (une fois par semaine) → formule injectée dans la rédaction
+        run: python -u revue.py || true
       - name: Veille
         run: python -u veille.py
       - name: Rédaction des carrousels
