@@ -44,7 +44,8 @@ from lib import CONFIG, sb_select, sb_update  # noqa: E402
 TZ = ZoneInfo(CONFIG.get("fuseau", "America/Toronto"))
 JOURNAL = DOSSIER / "journal.json"          # ce qui a été publié dans les groupes (local, jamais dans le dépôt public)
 GROUPES = DOSSIER / "groupes.json"           # groupes dont le compte est membre (local)
-URLS = {"tiktok": "https://www.tiktok.com/login", "facebook": "https://www.facebook.com/"}
+URLS = {"tiktok": "https://www.tiktok.com/", "facebook": "https://www.facebook.com/"}
+COOKIE = {"tiktok": ("https://www.tiktok.com", "sessionid"), "facebook": ("https://www.facebook.com", "c_user")}
 
 
 def lire(f, defaut):
@@ -101,20 +102,26 @@ def connexion(plateforme):
     with sync_playwright() as p:
         ctx = navigateur(p, plateforme, voir=True)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        page.goto(URLS[plateforme])
+        try:
+            page.goto(URLS[plateforme], wait_until="domcontentloaded")
+        except Exception as e:   # TikTok renvoie parfois une erreur au 1er chargement : la fenêtre reste ouverte
+            log(f"chargement : {str(e)[:120]} (recharger la page à la main)")
         log(f"Connecte-toi à {plateforme} dans la fenêtre, puis ferme-la.")
         try:
             page.wait_for_event("close", timeout=0)
         except Exception:
             pass
         try:
+            ok = any(c["name"] == COOKIE[plateforme][1] for c in ctx.cookies(COOKIE[plateforme][0]))
             ctx.close()
         except Exception:
-            pass
-    log("session enregistrée")
+            ok = False
+    log(f"{plateforme} : session enregistrée" if ok else f"{plateforme} : PAS connecté (aucune session trouvée)")
 
 
 def session_ok(page, plateforme):
+    if not any(c["name"] == COOKIE[plateforme][1] for c in page.context.cookies(COOKIE[plateforme][0])):
+        return False
     if plateforme == "tiktok":
         page.goto("https://www.tiktok.com/tiktokstudio/upload?from=webapp", wait_until="domcontentloaded")
         page.wait_for_timeout(6000)
