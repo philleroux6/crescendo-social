@@ -10,6 +10,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import random
 import re
 import urllib.parse
 
@@ -218,8 +219,37 @@ def x(post, m, L):
     return ident(outil("TWITTER_CREATION_OF_A_POST", args)), None
 
 
+def reddit(post, m, L):
+    """Publication texte sur Reddit (9 déc. 2026, Philippe : « publier directement sur Reddit »).
+    Compte u/CrescendoCRM par l'API officielle (Composio). Le contenu du post devient un texte
+    utile sans lien ; un sub différent à chaque fois (config.json → plateformes.reddit.subs)."""
+    if any((s.get("v") or {}).get("t") == "archives" for s in (post.get("scenes") or [])):
+        raise ValueError("reddit : montage d'archives, rien à écrire")
+    scenes = [s for s in (post.get("scenes") or []) if s.get("dit")]
+    if post.get("slides"):
+        titre = post["slides"][0].get("titre") or post["accroche"]
+        corps = "\n\n".join(f"**{x.get('titre', '').strip()}**\n\n{x.get('texte', '').strip()}" for x in post["slides"][1:])
+    elif scenes:
+        titre, corps = post["accroche"], "\n\n".join(s["dit"].strip() for s in scenes)
+    else:
+        raise ValueError("reddit : rien à écrire pour ce post (montage d'archives)")
+    question = re.sub(r"https?://\S+|#\w+", "", L.get("facebook", "")).strip()
+    texte = (corps + ("\n\n" + question if question else "")).strip()
+    subs = P["reddit"].get("subs") or ["sweatystartup"]
+    deja = sb_select("social_publications", "plateforme=eq.reddit&statut=eq.publie&select=url&order=publie_le.desc&limit=1") or []
+    precedent = re.search(r"/r/([^/]+)/", (deja[0].get("url") or "") if deja else "")
+    restants = [x for x in subs if not precedent or x.lower() != precedent.group(1).lower()] or subs
+    sub = random.choice(restants)
+    rep = outil("REDDIT_CREATE_REDDIT_POST", {"subreddit": sub, "title": titre[:295], "kind": "self", "text": texte[:39000]})
+    brut = json.dumps(rep)
+    if '"success": false' in brut.replace("'", '"'):
+        raise RuntimeError("reddit refusé : " + brut[:400])
+    lien = re.search(r'https://www\.reddit\.com/r/[^"\\]+', brut)
+    return ident(rep), (lien.group(0) if lien else f"https://www.reddit.com/r/{sub}/new/")
+
+
 ADAPTATEURS = {"instagram": instagram, "facebook": facebook, "threads": threads, "pinterest": pinterest,
-               "gbp": gbp, "youtube": youtube, "tiktok": tiktok, "x": x}
+               "gbp": gbp, "youtube": youtube, "tiktok": tiktok, "x": x, "reddit": reddit}
 REQUIS = {"facebook": "page_id", "pinterest": "board_id", "gbp": "location_name"}
 
 
@@ -272,6 +302,9 @@ def main():
         pl, post = d["plateforme"], posts.get(d["post_id"])
         if not post or post["statut"] != "pret" or not P.get(pl, {}).get("actif"):
             continue
+        # 9 déc. 2026 : TikTok publié par le robot navigateur du Mac (navigateur.py), pas ici.
+        if P[pl].get("via") == "mac":
+            continue
         if pl in absents or (REQUIS.get(pl) and not P[pl].get(REQUIS[pl])):
             if not a.essai:
                 sb_update("social_publications", f"id=eq.{d['id']}", {"statut": "sans_compte",
@@ -292,6 +325,9 @@ def main():
                 post["premiere_publication"] = maintenant.isoformat()
             compte[pl] = compte.get(pl, 0) + 1
             print(f"   publié ({id_ext})")
+        except ValueError as e:   # le post ne convient pas à ce réseau (ex. archives sur Reddit)
+            sb_update("social_publications", f"id=eq.{d['id']}", {"statut": "annule", "erreur": str(e)[:300]})
+            print(f"   {pl} : {e}")
         except Exception as e:
             err = str(e)[:900]
             if sans_compte(err):

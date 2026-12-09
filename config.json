@@ -24,7 +24,8 @@
     "tiktok": {
       "actif": true,
       "max_jour": 3,
-      "note": "2 déc. 2026 : BROUILLONS seulement (Philippe publie à la main, ne paie pas Upload-Post). Légende envoyée sur son iCloud. Max 3/jour : TikTok bloque si trop de brouillons s'accumulent (spam_risk_too_many_pending_share). Rien ne part sans son approbation."
+      "note": "9 déc. 2026 (Philippe : « publier directement sur TikTok ») : publié EN PUBLIC par navigateur.py sur le Mac (session @crescendocrm), plus en brouillon. Max 3/jour. Seulement les posts approuvés.",
+      "via": "mac"
     },
     "youtube": {
       "actif": true,
@@ -56,6 +57,18 @@
       "actif": false,
       "max_jour": 2,
       "note": "Une page LinkedIn rendrait Phil administrateur visible : désactivé (règle comptes persos)."
+    },
+    "reddit": {
+      "actif": true,
+      "max_jour": 1,
+      "subs": [
+        "sweatystartup",
+        "smallbusiness",
+        "Contractor",
+        "Entrepreneur",
+        "HomeImprovement"
+      ],
+      "note": "9 déc. 2026 : nos posts approuvés en texte (sans lien) par u/CrescendoCRM, 1 par jour, un sub différent à chaque fois."
     }
   },
   "veille": {
@@ -98,7 +111,8 @@
       "threads",
       "pinterest",
       "gbp",
-      "linkedin"
+      "linkedin",
+      "reddit"
     ],
     "short": [
       "instagram",
@@ -106,7 +120,8 @@
       "tiktok",
       "youtube",
       "x",
-      "threads"
+      "threads",
+      "reddit"
     ],
     "longue": [
       "youtube",
@@ -204,5 +219,17 @@
     "departs_par_passage": 8,
     "max_notes": 45,
     "note": "4 déc. 2026 : lecture anonyme gratuite ; qid_min = approximation de « récent » (Quora ne donne pas la date)."
+  },
+  "groupes_fb": {
+    "actif": true,
+    "max_jour": 4,
+    "jours_entre_deux_dans_un_groupe": 7,
+    "minutes_entre_deux": 45,
+    "heures": [
+      9,
+      21
+    ],
+    "groupes": [],
+    "note": "9 déc. 2026 (Philippe) : nos posts approuvés publiés dans les groupes Facebook par navigateur.py (Mac). Liste remplie par « navigateur.py groupes » (groupes dont le compte est membre)."
   }
 }
