@@ -26,6 +26,7 @@ import random
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -68,6 +69,13 @@ def navigateur(p, plateforme, voir=False):
     args = dict(user_data_dir=str(DOSSIER / f"profil-{plateforme}"), headless=not voir,
                 viewport={"width": 1366, "height": 900}, locale="en-US", timezone_id="America/Toronto",
                 args=["--disable-blink-features=AutomationControlled"])
+    # TikTok refuse la connexion dans un Chrome piloté : on s'y connecte dans un Chrome normal
+    # (python3 navigateur.py connexion tiktok), qui chiffre les cookies avec le vrai trousseau.
+    # Le robot doit donc lire ce trousseau, pas la clé factice de Playwright.
+    if plateforme == "tiktok":
+        args["ignore_default_args"] = ["--use-mock-keychain", "--enable-automation"]
+    for verrou in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+        (DOSSIER / f"profil-{plateforme}" / verrou).unlink(missing_ok=True)
     try:
         return p.chromium.launch_persistent_context(channel="chrome", **args)
     except Exception:
@@ -98,6 +106,11 @@ def taper(page, cible, texte):
 
 # ---------------------------------------------------------------- connexion / état
 def connexion(plateforme):
+    if plateforme == "tiktok":   # Chrome normal, non piloté : TikTok bloque la connexion sinon
+        import subprocess
+        subprocess.run(["open", "-na", "Google Chrome", "--args", f"--user-data-dir={DOSSIER / 'profil-tiktok'}",
+                        "--no-first-run", "https://www.tiktok.com/login"])
+        return log("Connecte-toi à @crescendocrm dans la fenêtre, puis quitte ce Chrome (Cmd+Q).")
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         ctx = navigateur(p, plateforme, voir=True)
@@ -223,10 +236,13 @@ def tiktok(p, voir):
 
 
 # ---------------------------------------------------------------- Groupes Facebook
-def groupes(voir=False):
+def groupes(voir=False, p=None):
     """Relève les groupes dont le compte est membre (page « Vos groupes »)."""
-    from playwright.sync_api import sync_playwright
-    with sync_playwright() as p:
+    if p is None:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p2:
+            return groupes(voir, p2)
+    if True:
         ctx = navigateur(p, "facebook", voir)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         if not session_ok(page, "facebook"):
@@ -248,6 +264,64 @@ def groupes(voir=False):
         connus.setdefault(m.group(1), {"id": m.group(1), "nom": nom[:120], "actif": True})
     ecrire(GROUPES, list(connus.values()))
     log(f"{len(connus)} groupes → {GROUPES}")
+
+
+ADHESIONS = DOSSIER / "adhesions.json"      # demandes d'adhésion envoyées (local)
+
+
+def rejoindre(p, voir, maximum=1):
+    """Rejoint des groupes de propriétaires d'entreprises de services (9 déc. 2026 : le compte
+    n'était membre d'aucun groupe). Recherche par mots-clés (config groupes_fb.recherches), au plus
+    groupes_fb.adhesions_jour demandes par jour. Les groupes avec questions d'admission sont sautés."""
+    G = CONFIG.get("groupes_fb", {})
+    faites = lire(ADHESIONS, [])
+    auj = dt.datetime.now(TZ).date().isoformat()
+    if sum(1 for x in faites if x["quand"][:10] == auj) >= G.get("adhesions_jour", 8):
+        return False
+    vus = {x["id"] for x in faites} | {g["id"] for g in lire(GROUPES, [])}
+    recherches = G.get("recherches", ["contractors business owners"])
+    ctx = navigateur(p, "facebook", voir)
+    page = ctx.pages[0] if ctx.pages else ctx.new_page()
+    fait = 0
+    try:
+        for q in random.sample(recherches, len(recherches)):
+            page.goto("https://www.facebook.com/search/groups/?q=" + urllib.parse.quote(q), wait_until="domcontentloaded")
+            page.wait_for_timeout(6000)
+            for _ in range(3):
+                page.mouse.wheel(0, 3000)
+                page.wait_for_timeout(1500)
+            hrefs = page.eval_on_selector_all('a[href*="/groups/"]', "els => els.map(e => e.href)")
+            ids = []
+            for h in hrefs:
+                m = re.search(r"/groups/([A-Za-z0-9._-]+)/?$", h.split("?")[0])
+                if m and m.group(1) not in ("joins", "feed", "discover", "create") and m.group(1) not in vus and m.group(1) not in ids:
+                    ids.append(m.group(1))
+            for gid in ids:
+                vus.add(gid)
+                page.goto(f"https://www.facebook.com/groups/{gid}/", wait_until="domcontentloaded")
+                page.wait_for_timeout(5000)
+                nom = page.title().replace(" | Facebook", "").strip()
+                bouton = page.locator('div[role="button"]:has-text("Rejoindre le groupe"), div[role="button"]:has-text("Join group"), '
+                                      'div[aria-label="Rejoindre le groupe"], div[aria-label="Join group"]').first
+                if not bouton.count():
+                    continue
+                bouton.click()
+                page.wait_for_timeout(4000)
+                etat = "demande"
+                if page.locator('div[role="dialog"] textarea, div[role="dialog"] input[type="radio"], div[role="dialog"] input[type="checkbox"]').count():
+                    etat = "questions"
+                    page.keyboard.press("Escape")
+                faites.append({"quand": dt.datetime.now(TZ).isoformat(), "id": gid, "nom": nom[:120], "recherche": q, "etat": etat})
+                ecrire(ADHESIONS, faites)
+                log(f"adhésion {etat} : {nom[:60]}")
+                if etat == "demande":
+                    fait += 1
+                    page.wait_for_timeout(random.randint(20, 60) * 1000)
+                if fait >= maximum:
+                    return True
+    finally:
+        ctx.close()
+    return fait > 0
 
 
 def post_pour_groupe(journal, gid):
@@ -305,6 +379,9 @@ def groupe(p, voir):
     G = CONFIG.get("groupes_fb", {})
     if not G.get("actif"):
         return False
+    # Les adhésions acceptées apparaissent dans « Vos groupes » : relevé toutes les 6 h.
+    if not GROUPES.exists() or time.time() - GROUPES.stat().st_mtime > 6 * 3600:
+        groupes(voir, p)
     maintenant = dt.datetime.now(TZ)
     if not (G.get("heures", [9, 21])[0] <= maintenant.hour < G.get("heures", [9, 21])[1]):
         return False
@@ -316,7 +393,8 @@ def groupe(p, voir):
         return False
     limite = (maintenant - dt.timedelta(days=G.get("jours_entre_deux_dans_un_groupe", 7))).isoformat()
     recents = {x["groupe"] for x in journal if x["quand"] > limite}
-    candidats = [g for g in lire(GROUPES, []) if g.get("actif", True) and g["id"] not in recents]
+    candidats = [g for g in lire(GROUPES, []) if g.get("actif", True) and g["id"] not in recents
+                 and g.get("pause_jusqua", "") < maintenant.isoformat()]
     random.shuffle(candidats)
     for g in candidats:
         post = post_pour_groupe(journal, g["id"])
@@ -330,7 +408,8 @@ def groupe(p, voir):
             entree["ok"] = True
             log("   publié")
         except LookupError as e:
-            g["actif"] = False   # groupe où on ne peut pas publier : on ne le retente plus
+            # Pas de champ de publication (adhésion en attente, ou groupe fermé) : réessayé dans 3 jours.
+            g["pause_jusqua"] = (maintenant + dt.timedelta(days=3)).isoformat()
             ecrire(GROUPES, [x if x["id"] != g["id"] else g for x in lire(GROUPES, [])])
             entree["erreur"] = str(e)[:300]
             log("  ", e)
@@ -354,7 +433,7 @@ def publier(voir=False):
     try:
         with sync_playwright() as p:
             # Une seule action par passage, l'ordre varie pour ne pas avoir l'air d'un robot.
-            for f in random.sample([tiktok, groupe], 2):
+            for f in random.sample([tiktok, groupe], 2) + [rejoindre]:
                 if f(p, voir):
                     break
             else:
@@ -369,6 +448,11 @@ if __name__ == "__main__":
     if cmd == "connexion":
         connexion(sys.argv[2])
     elif cmd == "groupes":
+        groupes(voir)
+    elif cmd == "rejoindre":
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            rejoindre(p, voir, maximum=int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 1)
         groupes(voir)
     elif cmd == "etat":
         etat()
