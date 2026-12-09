@@ -352,7 +352,7 @@ def main():
             continue
         video, miniature, base = r
         sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "a_approuver", "look": "images" if p.get("images") else look,
-            **({"legendes": {k: (f"{v}\n{broll.CREDIT}" if k in ("instagram", "facebook", "youtube_description") else v) for k, v in p["legendes"].items()}} if p.get("images") else {}), "medias": {
+            **({"legendes": {k: ((f"{v}\n{broll.CREDIT}" if broll.CREDIT else v) if k in ("instagram", "facebook", "youtube_description") else v) for k, v in p["legendes"].items()}} if p.get("images") else {}), "medias": {
             "video": video, "vertical": [miniature], "carre": [miniature], "voix": bool(p.get("voix_ok")), "chemin": base}})
         prets["short"].append(p["id"])
         print(f"  prête : {video}")

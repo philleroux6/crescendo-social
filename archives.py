@@ -99,7 +99,7 @@ def garder(sujet, cands, n):
     vues = []
     for c in cands[:24]:
         try:
-            req = urllib.request.Request(c["url"].replace("/1600px-", "/400px-"), headers=UA)
+            req = urllib.request.Request(c["url"].replace("/1600px-", "/400px-"), headers=UA)   # Commons : vignette 400 px
             with urllib.request.urlopen(req, timeout=30) as r:
                 vues.append((c, r.read()))
         except Exception:

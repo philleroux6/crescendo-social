@@ -1,8 +1,9 @@
-"""Short avec de vraies images : un plan Pexels par phrase, gros sous-titres, voix off (8 déc. 2026).
+"""Short avec de vraies images : une photo par phrase, zoom lent, gros sous-titres, voix off (8 déc. 2026).
 
-Demande de Philippe : plus d'attrait visuel, API Pexels, voix naturelle. Actif seulement si PEXELS_API_KEY
-existe (gratuit : 200 requêtes/h, 20 000/mois). Licence Pexels : usage commercial permis ; leur API demande
-un crédit, ajouté à la légende. On évite les visages et les marques (personne ne doit sembler nous recommander).
+Demande de Philippe : plus d'attrait visuel, voix naturelle. Pexels ne donne plus de clé d'API (Philippe,
+8 déc.) : les photos viennent d'Openverse (WordPress, sans compte ni clé), licences CC0 et domaine public
+SEULEMENT, donc aucun crédit obligatoire. On évite les visages et les marques (personne ne doit sembler
+nous recommander). Désactivable : config.json → "broll": false.
 """
 import json
 import os
@@ -14,17 +15,19 @@ from pathlib import Path
 from lib import gemini, http
 
 W, H = 1080, 1920
-CREDIT = "Footage: Pexels"
+CREDIT = ""   # CC0 / domaine public : rien à créditer
+UA = {"User-Agent": "CrescendoStudio/1.0 (getcrescendo.ca)"}
 SCHEMA = {"type": "OBJECT", "properties": {"plans": {"type": "ARRAY", "items": {"type": "STRING"}}}, "required": ["plans"]}
 
 
 def actif():
-    return bool(os.environ.get("PEXELS_API_KEY", "").strip())
+    from lib import CONFIG
+    return CONFIG.get("broll", True) is not False
 
 
 def recherches(phrases):
     """Une recherche d'images concrète par phrase (2 à 4 mots, en anglais)."""
-    p = gemini("For each line of this short video about home service trades, give ONE stock-footage search of 2 to 4 words. "
+    p = gemini("For each line of this short video about home service trades, give ONE stock-photo search of 1 to 3 words. "
                "Concrete things you can film: hands, tools, a van, a wet basement, cash on a table. No faces, no logos, no abstract ideas. "
                f"All different. Exactly {len(phrases)} searches, same order.\n" + json.dumps(phrases), SCHEMA, temperature=0.7)["plans"]
     if len(p) != len(phrases):
@@ -32,26 +35,33 @@ def recherches(phrases):
     return p
 
 
-def choisir_fichier(videos, duree, deja, rnd):
-    """Meilleur plan : pas déjà pris, assez long, vertical si possible, fichier entre 720 et 1440 de large."""
-    def note(v):
-        return (v["duration"] >= duree, v["height"] > v["width"], rnd.random())
-    for v in sorted((v for v in videos if v["id"] not in deja), key=note, reverse=True):
-        fichiers = [f for f in v["video_files"] if f.get("width") and f.get("file_type") == "video/mp4" and min(f["width"], f["height"]) >= 720]
-        if fichiers:
-            deja.add(v["id"])
-            return min(fichiers, key=lambda f: abs(min(f["width"], f["height"]) - 1080))["link"]
-    return None
+def openverse(q):
+    d = json.loads(http("https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(
+        {"q": q, "license": "cc0,pdm", "page_size": 20, "size": "large", "mature": "false"}), entetes=UA, brut=True))
+    return [x for x in d.get("results", []) if min(x.get("width") or 0, x.get("height") or 0) >= 900]
 
 
-def telecharger(recherche, duree, deja, rnd, sortie):
-    for q in (recherche, " ".join(recherche.split()[:2]), "tools workshop"):
-        d = json.loads(http("https://api.pexels.com/v1/videos/search?" + urllib.parse.urlencode({"query": q, "orientation": "portrait", "per_page": 15}),
-                            entetes={"Authorization": os.environ["PEXELS_API_KEY"].strip(), "User-Agent": "Mozilla/5.0"}, brut=True))
-        lien = choisir_fichier(d.get("videos", []), duree, deja, rnd)
-        if lien:
-            sortie.write_bytes(http(lien, entetes={"User-Agent": "Mozilla/5.0"}, brut=True, delai=180))
-            return sortie
+def telecharger(recherche, duree, deja, rnd, sortie, phrase=""):
+    """Gemini regarde les vignettes (comme pour les archives) : on garde la photo qui montre vraiment
+    la scène. Sans ça, la recherche d'Openverse ramène des bouliers pour « téléphone »."""
+    from archives import garder
+    for q in (recherche, " ".join(recherche.split()[:2]), "plumber tools", "tools workshop"):
+        try:
+            photos = [x for x in openverse(q) if x["id"] not in deja and x.get("thumbnail")]
+        except Exception as e:
+            print(f"    openverse « {q} » : {str(e)[:100]}")
+            continue
+        cands = [{"url": x["thumbnail"], "x": x} for x in photos[:16]]
+        bons = garder(f"a vertical video shot illustrating: '{phrase or recherche}' (search: {recherche}). Modern, real "
+                      "photo; home-service work, tools, homes, phones, money. Reject old drawings, museum objects, "
+                      "foreign coins, screenshots, faces in close-up, logos", cands, 3) if cands else []
+        for c in bons:
+            try:
+                sortie.write_bytes(http(c["x"]["url"], entetes=UA, brut=True, delai=120))
+                deja.add(c["x"]["id"])
+                return sortie
+            except Exception:
+                continue
     raise RuntimeError(f"aucune image pour « {recherche} »")
 
 
@@ -81,8 +91,12 @@ def monter(clips, phrases, durees, sortie):
     morceaux = []
     for i, (clip, texte, sec) in enumerate(zip(clips, phrases, durees)):
         png, m = sous_titre(texte, tmp / f"{i}.png"), tmp / f"{i}.mp4"
-        subprocess.run([habillages.ffmpeg(), "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(clip), "-i", str(png), "-filter_complex",
-                        f"[0:v]fps=30,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,eq=brightness=-0.05:saturation=1.08[v];[v][1:v]overlay,format=yuv420p[o]",
+        n = int(sec * 30) + 2
+        zoom = f"min(1+{0.12 / n:.6f}*on,1.12)" if i % 2 == 0 else f"max(1.12-{0.12 / n:.6f}*on,1)"
+        subprocess.run([habillages.ffmpeg(), "-y", "-loglevel", "error", "-loop", "1", "-i", str(clip), "-i", str(png), "-filter_complex",
+                        f"[0:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},setsar=1,"
+                        f"zoompan=z='{zoom}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s={W}x{H}:fps=30,"
+                        f"eq=brightness=-0.05:saturation=1.08[v];[v][1:v]overlay,format=yuv420p[o]",
                         "-map", "[o]", "-an", "-t", f"{sec:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", str(m)], check=True)
         morceaux.append(m)
     (tmp / "l.txt").write_text("".join(f"file '{m.name}'\n" for m in morceaux))
@@ -96,7 +110,7 @@ def monter(clips, phrases, durees, sortie):
 def video(id_, phrases, durees, sortie):
     tmp = Path(sortie).parent / f"{id_}-plans"; tmp.mkdir(exist_ok=True)
     rnd, deja = random.Random(str(id_)), set()
-    clips = [telecharger(q, d, deja, rnd, tmp / f"{i}.mp4") for i, (q, d) in enumerate(zip(recherches(phrases), durees))]
+    clips = [telecharger(q, d, deja, rnd, tmp / f"{i}.img", ph) for i, (q, d, ph) in enumerate(zip(recherches(phrases), durees, phrases))]
     monter(clips, phrases, durees, sortie)
     for c in clips:
         c.unlink()
