@@ -159,6 +159,32 @@ def etat():
 
 
 # ---------------------------------------------------------------- TikTok
+def fermer_fenetres_tiktok(page):
+    """Fenêtres d'information de TikTok Studio qui bloquent la légende (9 déc. 2026 :
+    « Turn on automatic content checks? » → Turn on, protège contre la musique mise en sourdine)."""
+    # Visite guidée de TikTok Studio (react-joyride) qui couvre la page : masquée par une règle
+    # de style (elle se réaffiche à chaque rendu si on l'enlève du DOM).
+    page.add_style_tag(content="#react-joyride-portal, .react-joyride__overlay, .react-joyride__spotlight, "
+                               "[class*='react-joyride'] { display: none !important; pointer-events: none !important; }")
+    # La fenêtre arrive quelques secondes après le téléversement : on l'attend jusqu'à 20 s.
+    for _ in range(20):
+        if page.locator("[data-floating-ui-portal] button").count():
+            break
+        page.wait_for_timeout(1000)
+    for _ in range(3):
+        portail = page.locator("[data-floating-ui-portal]")
+        if not portail.locator("button").count():
+            return
+        for texte in ("Turn on", "Got it", "OK", "Not now", "Activer", "Compris", "Plus tard"):
+            b = portail.locator(f'button:has-text("{texte}")')
+            if b.count():
+                b.first.click()
+                page.wait_for_timeout(1500)
+                break
+        else:
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(1000)
+
 def tiktok_publier(ctx, d, post):
     m, L = post["medias"], post["legendes"]
     video = telecharger(m["video"], f"tiktok-{post['id'][:8]}.mp4")
@@ -168,10 +194,12 @@ def tiktok_publier(ctx, d, post):
     if not session_ok(page, "tiktok"):
         raise PermissionError("tiktok : session expirée → python3 navigateur.py connexion tiktok")
     page.locator('input[type="file"]').first.set_input_files(video)
-    editeur = page.locator('[contenteditable="true"]').first
+    editeur = page.locator('.public-DraftEditor-content[contenteditable="true"], [contenteditable="true"]').first
     editeur.wait_for(timeout=120_000)
-    page.wait_for_timeout(3000)
+    page.wait_for_timeout(5000)
+    fermer_fenetres_tiktok(page)
     taper(page, editeur, legende)
+    fermer_fenetres_tiktok(page)
     bouton = page.locator('button[data-e2e="post_video_button"], button:has-text("Post"):not(:has-text("Posts"))').first
     for _ in range(120):                     # téléversement : jusqu'à 10 min
         if bouton.count() and bouton.is_enabled() and bouton.get_attribute("aria-disabled") != "true" \
