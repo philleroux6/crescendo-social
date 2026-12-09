@@ -245,8 +245,18 @@ def main():
             for v in vieilles:
                 if v["post_id"] not in en_attente:
                     sb_update("social_publications", f"id=eq.{v['id']}", {"statut": "expire"})
-    dues = sb_select("social_publications", f"statut=eq.a_publier&prevu_le=lte.{iso}&order=prevu_le.asc&limit=60"
-                     "&select=id,post_id,plateforme,essais")
+    # 9 déc. 2026 : les publications des posts encore « à approuver » restent en
+    # file (jamais expirées) et s'accumulent (~100 par réseau). Avec limit=60 sur
+    # les plus vieilles, elles bouchaient la file : les posts approuvés n'étaient
+    # jamais lus et finissaient « expire ». On ne garde que les posts prêts.
+    dues = sb_select("social_publications", f"statut=eq.a_publier&prevu_le=lte.{iso}&order=prevu_le.asc&limit=2000"
+                     "&select=id,post_id,plateforme,essais") or []
+    if dues:
+        ids = sorted({d["post_id"] for d in dues})
+        prets = set()
+        for i in range(0, len(ids), 150):
+            prets |= {p["id"] for p in sb_select("social_posts", "statut=eq.pret&select=id&id=in.(" + ",".join(ids[i:i + 150]) + ")") or []}
+        dues = [d for d in dues if d["post_id"] in prets][:60]
     if not dues:
         print("Rien à publier.")
         return nettoyer(a.essai)
