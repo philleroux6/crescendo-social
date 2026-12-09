@@ -85,8 +85,13 @@ This month's posts (best first):
 {json.dumps(lignes, ensure_ascii=False)[:30000]}"""
     r = gemini(prompt, schema=SCHEMA, temperature=0.3)
     bilan = json.loads(r) if isinstance(r, str) else r
-    bilan["meilleures"] = [l["accroche"] for l in lignes[:5]]
-    bilan["pires"] = [l["accroche"] for l in lignes[-5:]]
+    # Un post publié sur 3 réseaux = sa meilleure note (Facebook à 0 partout ne doit pas le classer « pire »).
+    note = {}
+    for l in lignes:
+        note[l["accroche"]] = max(note.get(l["accroche"], 0), l["indice"])
+    rang = sorted(note, key=note.get, reverse=True)
+    bilan["meilleures"] = rang[:5]
+    bilan["pires"] = [x for x in rang[-5:] if x not in rang[:5]]
     sb_insert("social_lecons", [{"semaine": str(lundi), "publications": len(lignes), "bilan": bilan,
                                  "formule": bilan.pop("formule")[:1500]}], upsert="semaine")
     print(f"revue du {lundi} : {len(lignes)} publications, {len(bilan['ce_qui_marche'])} leçons positives")

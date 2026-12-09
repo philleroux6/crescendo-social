@@ -2,6 +2,7 @@
   "site": "https://getcrescendo.ca",
   "lien_defaut": "https://getcrescendo.ca/ca",
   "concepts_par_jour": 4,
+  "archives_par_jour": 2,
   "fuseau": "America/Toronto",
   "heures": [
     "07:30",

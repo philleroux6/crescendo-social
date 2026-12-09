@@ -62,6 +62,10 @@ jobs:
         run: |
           (cd mascotte3d && npm ci --no-audit --no-fund)
           python -u glitch.py --n 2
+      - name: Montages d'archives (photos du domaine public, le format préféré de Philippe)
+        if: always()
+        continue-on-error: true
+        run: python -u archives.py
       - name: Commentaires Reddit proposés (réchauffement, jamais publiés sans approbation)
         if: always()
         run: python -u reddit.py proposer || true

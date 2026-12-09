@@ -9,7 +9,7 @@ INTERDITS = [
     (r"\bnaxos\b|adele|adèle|ménage qc", "nom d'entreprise cliente"),
 
     (r"\b(\d+[,\d]*\+?)\s+(businesses|contractors|companies|owners)\s+(use|trust|chose)", "nombre de clients"),
-    (r"\bdelve|game[- ]changer|\bunlock|\belevate|\bleverage|supercharge|seamless|revolutioniz|fast-paced world|\bharness|\bempower|tapestry", "mot creux"),
+    (r"\bdelve|game[- ]changer|\bunlock|\belevate|\bleverage|supercharge|seamless|revolutioniz|fast-paced world|\bharness(?:es|ing)? (?:the|your|our|its)\b|\bempower|tapestry", "mot creux"),
     (r"déménag", "déménagement"),
     # Statistique sans source (« 80% of callers… », « most homeowners… studies show ») : interdit (30 nov.).
     (r"\b\d{1,3}(\.\d)?\s?(%|percent)|studies show|research shows|statistics show|according to (a|one) (study|survey)", "statistique non sourcée"),
