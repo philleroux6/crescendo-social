@@ -25,6 +25,7 @@ jobs:
       COMPOSIO_CLE: ${{ secrets.COMPOSIO_CLE }}
       ALERTE_BOITE: ${{ secrets.ALERTE_BOITE }}
       QUORA_COOKIES: ${{ secrets.QUORA_COOKIES }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

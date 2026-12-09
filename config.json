@@ -87,6 +87,7 @@
   },
   "retention_medias_jours": 21,
   "shorts_par_jour": 6,
+  "shorts_avec_voix": 3,
   "jour_video_longue": "monday",
   "par_type": {
     "carrousel": [
@@ -137,7 +138,7 @@
   },
   "remotion_licence": "Gratuite : entreprise de 3 personnes ou moins (remotion.dev/license). Au-delà, licence payante.",
   "voix_off": false,
-  "note_voix_off": "Stratégie de Phil (1er déc. 2026) : pas de voix. Vidéos muettes, texte à l'écran. Remettre true pour la voix Charon.",
+  "note_voix_off": "Vidéo longue et carrousels seulement : muets (1er déc. 2026). Les shorts avec voix : shorts_avec_voix (redemandés par Phil le 8 déc. 2026, voir voix.py et broll.py).",
   "musique": true,
   "note_musique": "Musique libre Mixkit (musique/musiques.json) intégrée dans les vidéos. Les sons tendance TikTok/Insta ne passent pas par API.",
   "gemini": {

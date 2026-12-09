@@ -24,6 +24,8 @@ from pathlib import Path
 
 from lib import CONFIG, ICI, gemini_voix, sb_select, sb_televerser, sb_update
 from rendre import planifier
+import broll
+import voix
 
 VIDEO = ICI / "video"
 SR = 24000
@@ -242,16 +244,80 @@ def choisir_looks(n):
     return [ordre[k % len(ordre)] for k in range(n)] if ordre else []
 
 
-def rendre_short_habille(p, look, a):
+LOOKS_VOIX = ("notes", "texto", "publication")  # une ligne apparaît par phrase : la voix peut suivre l'écran
+
+
+def resserrer(wav):
+    """Raccourcit les silences à ~0,4 s : Gemini étire les pauses et Philippe trouve vite que c'est lent."""
+    import habillages
+    sortie = wav.with_name(wav.stem + "_s.wav")
+    subprocess.run([habillages.ffmpeg(), "-y", "-loglevel", "error", "-i", str(wav), "-af",
+                    "silenceremove=start_periods=1:start_threshold=-42dB:stop_periods=-1:stop_duration=0.4:stop_threshold=-42dB",
+                    "-c:a", "pcm_s16le", str(sortie)], check=True)
+    sortie.replace(wav)
+
+
+def voix_short(p, look, c, dossier):
+    """Dit le titre puis chaque ligne affichée ; rend la durée de chaque étape, ou None (le short sort muet)."""
+    textes = [c["titre"]] + [(i.get("x") or i.get("t") or "").strip() for i in c["items"]]
+    wav = dossier / f"{p['id']}.wav"
+    nom, consigne = voix.choisir(p.get("format"), p["id"])
+    try:
+        if not gemini_voix("\n\n".join(textes), wav, nom, consigne):
+            return None
+        resserrer(wav)
+        pcm, sr = lire_wav(wav)
+        mots = mots_entendus(wav)
+        dit = re.sub(r"[^a-z ]", "", " ".join(m.word for m in mots).lower()).split()
+        voulu = re.sub(r"[^a-z ]", "", " ".join(textes).lower()).split()
+        ressemblance = difflib.SequenceMatcher(None, voulu, dit).ratio()
+        print(f"  voix {nom} : {len(pcm) / sr:.1f} s, ressemblance {ressemblance:.2f}")
+        if ressemblance < 0.6 or len(mots) <= len(textes):
+            return None
+        # L'étape change juste avant le premier mot de la phrase suivante.
+        debuts = [0.0] + [max(mots[i].end, mots[i + 1].start - 0.15) for i in frontieres(textes, mots)]
+        return [b - a for a, b in zip(debuts, debuts[1:] + [len(pcm) / sr + 1.2])]
+    except Exception as e:
+        print(f"  voix ratée, short muet : {str(e)[:160]}")
+        return None
+
+
+def poser_voix(mp4, wav):
+    import habillages
+    import musique
+    sortie = mp4.with_name(mp4.stem + "_v.mp4")
+    subprocess.run([habillages.ffmpeg(), "-y", "-loglevel", "error", "-i", str(mp4), "-i", str(wav), "-map", "0:v", "-map", "1:a",
+                    "-af", "loudnorm=I=-16:TP=-1.5,apad", "-ar", "44100", "-ac", "2", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-t", f"{musique.duree(mp4):.2f}", str(sortie)], check=True)
+    sortie.replace(mp4)
+
+
+def rendre_short_habille(p, look, a, avec_voix=False):
     """Short muet avec un habillage natif + musique ; rend (url vidéo, url miniature) ou lève."""
     import habillages
     from rendre import avec_musique
     dossier = VIDEO / "out"
     c = contenu_short(p, look)
     mp4, jpg = dossier / f"{p['id']}.mp4", dossier / f"{p['id']}.jpg"
-    habillages.video(look, c, mp4)
-    habillages.diapos(look, c, vertical=True)[0].convert("RGB").save(jpg, "JPEG", quality=88)
-    avec_musique(mp4, p, garder_son=False)
+    durees = voix_short(p, look, c, dossier) if avec_voix else None
+    images = False
+    if durees and broll.actif():
+        try:
+            broll.video(p["id"], [c["titre"]] + [(i.get("x") or i.get("t") or "").strip() for i in c["items"]], durees, mp4)
+            images = p["images"] = True
+        except Exception as e:
+            print(f"  images Pexels ratées, habillage {look} : {str(e)[:160]}")
+    if not images:
+        if look not in LOOKS_VOIX:
+            durees = None
+        habillages.video(look, c, mp4, durees=durees)
+    if durees:
+        poser_voix(mp4, dossier / f"{p['id']}.wav")
+    if images:
+        subprocess.run([habillages.ffmpeg(), "-y", "-loglevel", "error", "-ss", "0.5", "-i", str(mp4), "-frames:v", "1", str(jpg)], check=True)
+    else:
+        habillages.diapos(look, c, vertical=True)[0].convert("RGB").save(jpg, "JPEG", quality=88)
+    avec_musique(mp4, p, garder_son=bool(durees))
+    p["voix_ok"] = bool(durees)
     if a.local:
         print(f"  → {mp4} ({look})"); return None, None
     base = f"{dt.date.today():%Y/%m}/{p['id']}"
@@ -271,11 +337,13 @@ def main():
     prets = {"short": [], "longue": []}
     # Shorts : habillage natif varié (plus de gabarit Remotion identique pour tout le monde).
     shorts = [p for p in posts if p["type"] == "short"]
+    restantes = int(CONFIG.get("shorts_avec_voix", 0))
     for p, look in zip(shorts, choisir_looks(len(shorts))):
         p = sans_barre_n(p)
         print(f"• short [{look}] : {p['accroche']}")
         try:
-            r = rendre_short_habille(p, look, a)
+            r = rendre_short_habille(p, look, a, avec_voix=restantes > 0 and (look in LOOKS_VOIX or broll.actif()))
+            restantes -= bool(p.get("voix_ok"))
         except Exception as e:
             print(f"  rendu raté : {e}")
             sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"rendu {look} : {e}"[:500]})
@@ -283,8 +351,9 @@ def main():
         if r[0] is None:
             continue
         video, miniature, base = r
-        sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "a_approuver", "look": look, "medias": {
-            "video": video, "vertical": [miniature], "carre": [miniature], "voix": False, "chemin": base}})
+        sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "a_approuver", "look": "images" if p.get("images") else look,
+            **({"legendes": {k: (f"{v}\n{broll.CREDIT}" if k in ("instagram", "facebook", "youtube_description") else v) for k, v in p["legendes"].items()}} if p.get("images") else {}), "medias": {
+            "video": video, "vertical": [miniature], "carre": [miniature], "voix": bool(p.get("voix_ok")), "chemin": base}})
         prets["short"].append(p["id"])
         print(f"  prête : {video}")
     posts = [p for p in posts if p["type"] != "short" or not choisir_looks(1)]

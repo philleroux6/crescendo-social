@@ -346,7 +346,7 @@ def ffmpeg():
         return "ffmpeg"
 
 
-def video(look, c, sortie, fps=30):
+def video(look, c, sortie, fps=30, durees=None):
     """Vidéo 9:16 muette : chaque look a son propre mouvement (on tape, les textos arrivent,
     le reçu s'imprime, les post-it se suivent...)."""
     W, H = 1080, 1920
@@ -361,6 +361,10 @@ def video(look, c, sortie, fps=30):
     else:
         for img in diapos(look, c, vertical=True):
             etapes.append((img, 2.8))
+    if durees:  # voix off : chaque étape dure sa phrase (titre, puis une par ligne)
+        if len(durees) != len(etapes):
+            raise ValueError(f"{len(durees)} phrases pour {len(etapes)} étapes")
+        etapes = [(img, d) for (img, _), d in zip(etapes, durees)]
     sortie = Path(sortie)
     tmp = sortie.with_suffix("")
     tmp.mkdir(parents=True, exist_ok=True)

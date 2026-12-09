@@ -111,16 +111,15 @@ def gemini(prompt, schema=None, modeles=None, temperature=0.9):
     raise RuntimeError(f"Gemini indisponible après 4 tours : {', '.join(erreurs[-12:])}")
 
 
-def gemini_voix(texte, sortie_wav):
-    """INTERDIT (Philippe, 1er et 2 déc. 2026) : « pas de voix AI. Musique, sons, oui ; voix, non ».
-    Verrou dur : rend toujours False, peu importe config.json. Ne pas retirer sans son accord écrit."""
-    return False
+def gemini_voix(texte, sortie_wav, voix=None, consigne=None):
+    """Voix off. Interdite du 1er au 8 déc. 2026 ; Philippe l'a redemandée le 8 déc. (« voix la plus réaliste
+    possible pour les publications », adaptée à chaque vidéo). Rien n'est publié sans son approbation."""
     import base64
     import wave
     cle = env("GEMINI_API_KEY")
-    corps = {"contents": [{"parts": [{"text": CONFIG["gemini"]["consigne_voix"] + "\n\n" + texte}]}],
+    corps = {"contents": [{"parts": [{"text": (consigne or CONFIG["gemini"]["consigne_voix"]) + "\n\n" + texte}]}],
              "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
-                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": CONFIG["gemini"]["voix"]}}}}}
+                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voix or CONFIG["gemini"]["voix"]}}}}}
     for modele in CONFIG["gemini"]["tts"]:
         try:
             d = http(f"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent",
