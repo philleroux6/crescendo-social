@@ -350,13 +350,13 @@ def groupe_publier(ctx, groupe, post):
     if not ouvrir.count():
         raise LookupError("pas de champ de publication (groupe fermé aux publications ?)")
     ouvrir.click()
-    dialogue = page.locator('div[role="dialog"]').last
-    zone = dialogue.locator('div[role="textbox"][contenteditable="true"]').first
+    dialogue = page.locator('div[role="dialog"]:has([contenteditable="true"])').last
+    zone = dialogue.locator('[contenteditable="true"]').first
     zone.wait_for(timeout=20_000)
     taper(page, zone, texte)
     entree = dialogue.locator('input[type="file"]')
     if not entree.count():
-        dialogue.locator('div[aria-label="Photo/video"], div[aria-label="Photo/vidéo"]').first.click()
+        dialogue.locator('[aria-label="Photo/video"], [aria-label="Photo/vidéo"]').first.click()
         page.wait_for_timeout(2000)
         entree = dialogue.locator('input[type="file"]')
     entree.first.set_input_files(fichiers)
@@ -369,7 +369,7 @@ def groupe_publier(ctx, groupe, post):
     publier.click()
     for _ in range(36):
         page.wait_for_timeout(5000)
-        if not page.locator('div[role="dialog"] div[role="textbox"][contenteditable="true"]').count():
+        if not page.locator('div[role="dialog"] [contenteditable="true"]').count():
             return
     page.screenshot(path=str(DOSSIER / "groupe-echec.png"))
     raise RuntimeError("la fenêtre de publication ne s'est pas fermée (capture groupe-echec.png)")
