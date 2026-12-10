@@ -472,7 +472,7 @@ def trouver_du_jour(voir=False):
 
 
 def sessions_si_vieilles(heures=6):
-    """L'état des sessions (connecté / bloqué) alimente « Nécessite moi » du tableau de bord."""
+    """L'état des sessions (connecté / bloqué) alimente « À faire » du tableau de bord."""
     marque = DOSSIER / "sessions.verifiees"
     if marque.exists() and time.time() - marque.stat().st_mtime < heures * 3600:
         return

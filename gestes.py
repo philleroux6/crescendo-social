@@ -194,7 +194,7 @@ def un_geste(pw, voir=False):
 
 
 def demande_humaine():
-    """regler.py (lien « Nécessite moi ») dépose ce fichier : le robot libère les profils tout de suite."""
+    """regler.py (lien « À faire » du tableau de bord) dépose ce fichier : le robot libère les profils tout de suite."""
     from pathlib import Path
     return (Path.home() / "Library/Application Support/crescendo-navigateur/regler.demande").exists()
 

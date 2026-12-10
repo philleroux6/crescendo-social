@@ -1,4 +1,4 @@
-"""« Nécessite moi » (10 déc. 2026) : Philippe règle un blocage du robot d'un clic, sans attendre 48 h.
+"""« À faire » (10 déc. 2026) : Philippe règle un blocage du robot d'un clic, sans attendre 48 h.
 
 Le tableau de bord du CRM affiche des liens crescendo-robot://… ; l'appli « Crescendo Robot »
 (~/Applications, créée par `python3 regler.py installer`) les reçoit et lance ce module :
