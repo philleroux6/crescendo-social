@@ -38,7 +38,7 @@ Qui nous sommes, à dire tel quel quand on le demande : Crescendo CRM fait un lo
 entreprises de services résidentiels (texto automatique aux appels manqués, CRM, soumissions avec relances,
 facturation, avis Google, site web). La personne derrière s'appelle {prenom}. On rejoint le groupe pour apprendre
 des propriétaires et répondre à leurs questions quand on peut aider.
-Règles absolues :
+{motif}Règles absolues :
 - toujours vrai : on ne prétend jamais être plombier, entrepreneur, propriétaire d'une entreprise de services,
   ni habiter une ville précise ; si une question le demande, on dit honnêtement qu'on travaille avec ces entreprises ;
 - AUCUN courriel, téléphone, lien ni prix : une question qui demande un courriel ou un téléphone reçoit "" ;
@@ -108,7 +108,7 @@ def langue_du(page):
     return "fr" if len(re.findall(r"\b(les|des|une|groupe|pour|avec|entrepreneurs?)\b", texte)) > 8 else "en"
 
 
-def repondre_questions(page, dialogue, nom, langue):
+def repondre_questions(page, dialogue, nom, langue, recrutement=False):
     """Lit les questions, les fait répondre par l'IA, remplit. Lève Annuler si c'est impossible honnêtement."""
     from lib import gemini, ia_secours
     champs = dialogue.evaluate(JS_QUESTIONS)
@@ -125,7 +125,10 @@ def repondre_questions(page, dialogue, nom, langue):
     for c in champs:
         opts = f" Options : {c['options']}" if c.get("options") else ""
         lignes.append(f"{c['i']}. ({c['genre']}) {c['question'][:300]}{opts}")
-    p = CONSIGNES.format(prenom="Philippe" if langue == "fr" else "Phil", langue="français" if langue == "fr" else "English",
+    motif = ("MOTIF DE CE GROUPE (groupe d'emploi / de vente) : on rejoint pour recruter des chefs d'équipe de vente et des "
+             "agences qui montent leur propre équipe de setters et closers, payés à la commission sur chaque client ; "
+             "c'est la raison à donner si on la demande.\n") if recrutement else ""
+    p = CONSIGNES.format(motif=motif, prenom="Philippe" if langue == "fr" else "Phil", langue="français" if langue == "fr" else "English",
                          groupe=nom, questions="\n".join(lignes))
     try:
         brut = gemini(p, temperature=0.4) if os.environ.get("GEMINI_API_KEY") else ia_secours(p, source="volume-v6", max_tokens=1500)
@@ -190,7 +193,8 @@ def fb_rejoindre(pw, g, voir=False):
     dialogue = page.locator('div[role="dialog"]:has(textarea), div[role="dialog"]:has(input), div[role="dialog"]:has([role="radio"]), '
                             'div[role="dialog"]:has([role="checkbox"])').last
     if dialogue.count():
-        n = repondre_questions(page, dialogue, g.get("cible_nom") or page.title(), langue)
+        n = repondre_questions(page, dialogue, g.get("cible_nom") or page.title(), langue,
+                               recrutement=(g.get("message") or "") == "motif:recrutement")   # V12, mis par volume-remplir
         envoi = bouton_visible(page, ENVOYER, 'div[role="dialog"]')
         if not envoi:
             raise Annuler("bouton d'envoi des réponses introuvable")
@@ -271,6 +275,46 @@ def fb_publier(pw, g, voir=False):
             return
     verifier_page(page, "facebook")
     raise RuntimeError("la fenêtre de publication ne s'est pas fermée")
+
+
+COMMENTER = ('div[role="textbox"][contenteditable="true"][aria-label*="comment" i], '
+             'div[role="textbox"][contenteditable="true"][aria-label*="comment" i], '
+             'div[role="textbox"][contenteditable="true"][aria-label*="Répondre" i], '
+             'div[role="textbox"][contenteditable="true"][aria-label*="Écrivez" i]')
+
+
+@executant("facebook", "repondre")
+def fb_repondre(pw, g, voir=False):
+    """V14 : réponse publique APPROUVÉE par Philippe (reponses.py) sous une publication de groupe, depuis la page."""
+    from navigateur import taper
+    from lib import sb_update
+    message = (g.get("message") or "").strip()
+    if not message or re.search(r"https?://|www\.", message):
+        raise Annuler("aucun texte approuvé, ou lien dans le texte")
+    page = page_de(pw, "facebook", voir)
+    page.goto(g["cible"], wait_until="domcontentloaded")
+    attendre(page, 4, 6)
+    verifier_page(page, "facebook")
+    fermer_fenetres(page)
+    if re.search(r"content isn.t available|ce contenu n.est pas disponible", page.inner_text("body", timeout=5000)[:3000], re.I):
+        raise Annuler("publication supprimée ou réservée aux membres")
+    zone = page.locator(COMMENTER).first
+    if not zone.count():
+        bouton = page.get_by_role("button", name=re.compile(r"^(Comment|Commenter|Leave a comment)$", re.I)).first
+        if bouton.count():
+            bouton.click()
+            attendre(page, 2, 3)
+        zone = page.locator(COMMENTER).first
+    if not zone.count():
+        raise Reporter(3, "pas de champ de commentaire (pas membre du groupe ou commentaires fermés)")
+    taper(page, zone, message)
+    page.keyboard.press("Enter")
+    attendre(page, 4, 6)
+    verifier_page(page, "facebook")
+    if zone.count() and message[:30] in (zone.inner_text(timeout=3000) or ""):
+        raise RuntimeError("le commentaire est resté dans le champ (pas envoyé)")
+    sb_update("reddit_commentaires", f"plateforme=eq.facebook&fil_url=eq.{g['cible']}&statut=eq.en_file",
+              {"statut": "publie", "publie_le": dt.datetime.now(dt.timezone.utc).isoformat(), "url_commentaire": g["cible"]})
 
 
 # ---------------------------------------------------------------- outils

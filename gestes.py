@@ -203,6 +203,7 @@ def charger_executants():
     """Les systèmes enregistrent leurs exécutants en s'important (décorateur @executant)."""
     import reseaux  # noqa: F401  V4 : Instagram et TikTok, suivre + DM
     import groupes  # noqa: F401  V6 : groupes Facebook, rejoindre (questions par l'IA) + publier
+    import emploi  # noqa: F401  V12 : offre d'organisation de vente dans les groupes d'emploi
     return reseaux
 
 

@@ -518,6 +518,8 @@ def trouver(essai=False, voir=False):
                     gestes.sb_insert_ignorer("file_gestes", ajoutes)
                 log(f"{plateforme} : {len(ajoutes)} entreprises mises en file" + (" (essai, rien d'écrit)" if essai else ""))
             trouver_messenger(pw, essai, voir)
+            import emploi   # V12 : groupes Facebook d'emploi/vente, 1 recherche par semaine
+            emploi.trouver_groupes(pw, essai, voir)
         finally:
             fermer()
 
