@@ -105,10 +105,32 @@ def gemini(prompt, schema=None, modeles=None, temperature=0.9):
                     continue
             except (KeyError, IndexError, json.JSONDecodeError, TimeoutError, OSError, urllib.error.URLError) as e:
                 erreurs.append(f"{modele} {type(e).__name__}")
+        # Clé refusée (401/402/403 : crédit, facturation) : attendre ne sert à rien, on passe au secours.
+        if all(e.split()[-1] in ("401", "402", "403") for e in erreurs[-len(chaine):]):
+            break
         if tour < 3:
             print(f"  gemini : tous les modèles occupés (tour {tour + 1}), nouvel essai dans {2 * (tour + 1)} min")
             time.sleep(120 * (tour + 1))
-    raise RuntimeError(f"Gemini indisponible après 4 tours : {', '.join(erreurs[-12:])}")
+    # Décision de Philippe (10 déc. 2026) : Gemini gratuit d'abord, Claude Haiku en secours
+    # (fonction Supabase ia-secours, plafond dur 5 $ US/mois) seulement quand Gemini refuse.
+    r = ia_secours(prompt, schema)
+    if r is not None:
+        return r
+    raise RuntimeError(f"Gemini indisponible ({', '.join(erreurs[-12:])}) et secours Claude refusé")
+
+
+def ia_secours(prompt, schema=None, source="studio", max_tokens=12000):
+    """Claude Haiku par la fonction Supabase ia-secours ; None au plafond du mois ou en panne."""
+    try:
+        d = http(f"{env('SUPABASE_URL')}/functions/v1/ia-secours",
+                 {"prompt": prompt, "json": bool(schema), "schema": schema, "source": source, "max_tokens": max_tokens},
+                 {"Authorization": f"Bearer {env('SUPABASE_SERVICE_KEY')}", "content-type": "application/json"},
+                 "POST", delai=240)
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
+        print(f"  secours Claude refusé : {e.read()[:160] if isinstance(e, urllib.error.HTTPError) else e}")
+        return None
+    print(f"  gemini indisponible : réponse du secours Claude ({d.get('usd', 0):.4f} $)")
+    return d.get("json") if schema else d.get("texte")
 
 
 def gemini_voix(texte, sortie_wav, voix=None, consigne=None):
