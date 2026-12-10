@@ -459,7 +459,10 @@ def trouver(essai=False, voir=False):
                 vus = deja_en_file(plateforme)
                 ajoutes = []
                 try:
-                    for requete, langue in recherches(12):
+                    visites = 0   # TikTok montre un CAPTCHA après ~100 profils visités d'affilée (10 déc.)
+                    for requete, langue in recherches(12 if plateforme == "instagram" else 8):
+                        if visites >= 40:
+                            break
                         if len(ajoutes) >= besoin:
                             break
                         comptes = ig_chercher(page, requete) if plateforme == "instagram" else tt_chercher(page, requete)
@@ -476,6 +479,7 @@ def trouver(essai=False, voir=False):
                                 if not SIGNES_ENTREPRISE.search(c["nom"] + " " + c["handle"]):
                                     continue
                                 c["bio"] = tt_bio(page, c["handle"])
+                                visites += 1
                             if not retenir(c):
                                 vus.add(c["handle"])
                                 continue

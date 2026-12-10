@@ -74,7 +74,7 @@ def log(*a):
 
 # ---------------------------------------------------------------- détection d'un blocage
 SIGNES = [
-    ("captcha", r"captcha|i'?m not a robot|verify you are human|confirm you're human|prove you're not a robot|security check"),
+    ("captcha", r"captcha|drag the slider|fit the puzzle|faites glisser|select (2|two) objects|i'?m not a robot|verify you are human|confirm you're human|prove you're not a robot|security check"),
     ("checkpoint", r"/checkpoint|/challenge|enter the code|confirm it'?s you|suspicious (login|activity)|verify your (account|identity)|we sent (you )?a code"),
     ("action_bloquee", r"action blocked|try again later|we restrict certain activity|you'?re going too fast|temporarily (blocked|restricted)|too many requests|limit how often"),
 ]
@@ -93,7 +93,8 @@ def verifier_page(page, plateforme):
         texte = " ".join(dialogues.nth(i).inner_text(timeout=2000) for i in range(min(dialogues.count(), 3))).lower()
         if not texte:
             texte = page.inner_text("body", timeout=5000)[:1500].lower()
-        if page.locator('iframe[src*="captcha"], iframe[src*="arkoselabs"], iframe[title*="captcha" i]').count():
+        if page.locator('iframe[src*="captcha"], iframe[src*="arkoselabs"], iframe[title*="captcha" i], '
+                        '#captcha-verify-container, [id*="captcha" i]').count():
             texte += " captcha"
     except Exception:
         pass
