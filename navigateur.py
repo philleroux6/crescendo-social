@@ -471,8 +471,23 @@ def trouver_du_jour(voir=False):
         log("recherche Instagram/TikTok :", str(e)[:200])
 
 
+def sessions_si_vieilles(heures=6):
+    """L'état des sessions (connecté / bloqué) alimente « Nécessite moi » du tableau de bord."""
+    marque = DOSSIER / "sessions.verifiees"
+    if marque.exists() and time.time() - marque.stat().st_mtime < heures * 3600:
+        return
+    marque.touch()
+    try:
+        import regler
+        regler.publier_sessions({p: regler.etat_de(p) for p in regler.PLATEFORMES})
+    except Exception as e:
+        log("état des sessions :", str(e)[:200])
+
+
 def publier(voir=False):
     from playwright.sync_api import sync_playwright
+    if (DOSSIER / "regler.demande").exists():
+        return log("Philippe règle une plateforme : passage sauté")
     verrou = DOSSIER / "verrou"
     if verrou.exists() and time.time() - verrou.stat().st_mtime < 1800:
         return log("déjà en cours")
@@ -487,6 +502,7 @@ def publier(voir=False):
                     break
             else:
                 log("rien à faire")
+        sessions_si_vieilles()
         # V4 : une fois par jour, le robot cherche des entreprises sur Instagram et TikTok (file « suivre »).
         trouver_du_jour(voir)
         # Socle du volume (plan v3) : le reste du passage de 30 min sert aux gestes en file.

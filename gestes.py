@@ -193,6 +193,12 @@ def un_geste(pw, voir=False):
     return None
 
 
+def demande_humaine():
+    """regler.py (lien « Nécessite moi ») dépose ce fichier : le robot libère les profils tout de suite."""
+    from pathlib import Path
+    return (Path.home() / "Library/Application Support/crescendo-navigateur/regler.demande").exists()
+
+
 def charger_executants():
     """Les systèmes enregistrent leurs exécutants en s'important (décorateur @executant)."""
     import reseaux  # noqa: F401  V4 : Instagram et TikTok, suivre + DM
@@ -207,10 +213,14 @@ def boucle(minutes=25, voir=False):
     with sync_playwright() as pw:
         try:
             while time.time() < fin:
+                if demande_humaine():
+                    return log("Philippe règle une plateforme (lien du tableau de bord) : le robot rend la main")
                 delai = un_geste(pw, voir)
                 if delai is None:
                     return log("rien à faire (file vide, plafonds atteints, hors heures ou en pause)")
-                time.sleep(min(delai, max(0, fin - time.time())))
+                attente = time.time() + min(delai, max(0, fin - time.time()))
+                while time.time() < attente and not demande_humaine():
+                    time.sleep(min(5, max(0, attente - time.time())))
         finally:
             reseaux.fermer()
 
