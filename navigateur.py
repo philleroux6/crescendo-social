@@ -45,8 +45,10 @@ from lib import CONFIG, sb_select, sb_update  # noqa: E402
 TZ = ZoneInfo(CONFIG.get("fuseau", "America/Toronto"))
 JOURNAL = DOSSIER / "journal.json"          # ce qui a été publié dans les groupes (local, jamais dans le dépôt public)
 GROUPES = DOSSIER / "groupes.json"           # groupes dont le compte est membre (local)
-URLS = {"tiktok": "https://www.tiktok.com/", "facebook": "https://www.facebook.com/"}
-COOKIE = {"tiktok": ("https://www.tiktok.com", "sessionid"), "facebook": ("https://www.facebook.com", "c_user")}
+URLS = {"tiktok": "https://www.tiktok.com/", "facebook": "https://www.facebook.com/",
+        "instagram": "https://www.instagram.com/accounts/login/"}
+COOKIE = {"tiktok": ("https://www.tiktok.com", "sessionid"), "facebook": ("https://www.facebook.com", "c_user"),
+          "instagram": ("https://www.instagram.com", "sessionid")}
 
 
 def lire(f, defaut):
@@ -139,6 +141,10 @@ def session_ok(page, plateforme):
         page.goto("https://www.tiktok.com/tiktokstudio/upload?from=webapp", wait_until="domcontentloaded")
         page.wait_for_timeout(6000)
         return "login" not in page.url
+    if plateforme == "instagram":
+        page.goto("https://www.instagram.com/", wait_until="domcontentloaded")
+        page.wait_for_timeout(5000)
+        return "login" not in page.url and not page.locator('input[name="username"]').count()
     page.goto("https://www.facebook.com/", wait_until="domcontentloaded")
     page.wait_for_timeout(5000)
     return not page.locator('input[name="email"]').count() and "login" not in page.url
@@ -147,7 +153,7 @@ def session_ok(page, plateforme):
 def etat():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        for pl in ("tiktok", "facebook"):
+        for pl in ("tiktok", "facebook", "instagram"):
             ctx = navigateur(p, pl)
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             print(pl, "connecté" if session_ok(page, pl) else "PAS connecté")
@@ -452,6 +458,19 @@ def groupe(p, voir):
     return False
 
 
+def trouver_du_jour(voir=False):
+    marque = DOSSIER / "trouver.jour"
+    auj = dt.datetime.now(TZ).date().isoformat()
+    if dt.datetime.now(TZ).hour < 9 or (marque.exists() and marque.read_text() == auj):
+        return
+    marque.write_text(auj)
+    try:
+        import reseaux
+        reseaux.trouver(voir=voir)
+    except Exception as e:
+        log("recherche Instagram/TikTok :", str(e)[:200])
+
+
 def publier(voir=False):
     from playwright.sync_api import sync_playwright
     verrou = DOSSIER / "verrou"
@@ -466,6 +485,8 @@ def publier(voir=False):
                     break
             else:
                 log("rien à faire")
+        # V4 : une fois par jour, le robot cherche des entreprises sur Instagram et TikTok (file « suivre »).
+        trouver_du_jour(voir)
         # Socle du volume (plan v3) : le reste du passage de 30 min sert aux gestes en file.
         import gestes
         gestes.boucle(25, voir)

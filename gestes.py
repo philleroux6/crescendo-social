@@ -42,6 +42,25 @@ class Blocage(Exception):
         self.motif = motif
 
 
+class Reporter(Exception):
+    """Pas maintenant (ex. TikTok : pas encore mutuel) : le geste revient dans `jours` jours."""
+
+    def __init__(self, jours, detail=""):
+        super().__init__(detail)
+        self.jours = jours
+
+
+class Annuler(Exception):
+    """Geste impossible ou inutile (compte privé, introuvable, déjà écrit) : statut « annule »."""
+
+
+def sb_insert_ignorer(table, lignes):
+    """Insère en ignorant les doublons de la contrainte unique (plateforme, type, cible)."""
+    from lib import _sb_entetes, env, http
+    return http(f"{env('SUPABASE_URL')}/rest/v1/{table}?on_conflict=plateforme,type,cible", lignes,
+                _sb_entetes({"Prefer": "resolution=ignore-duplicates,return=minimal"}), "POST")
+
+
 def executant(plateforme, type_):
     def enregistrer(f):
         EXECUTANTS[(plateforme, type_)] = f
@@ -152,6 +171,15 @@ def un_geste(pw, voir=False):
         try:
             EXECUTANTS[cle](pw, g, voir)
             sb_update("file_gestes", f"id=eq.{g['id']}", {"statut": "fait", "fait_le": dt.datetime.now(dt.timezone.utc).isoformat()})
+        except Reporter as r:
+            essais = g["essais"] + 1
+            sb_update("file_gestes", f"id=eq.{g['id']}", {
+                "statut": "annule" if essais >= 4 else "a_faire", "erreur": str(r)[:300],
+                "planifie_pour": (maintenant().date() + dt.timedelta(days=r.jours)).isoformat()})
+            log(f"   reporté de {r.jours} j : {r}")
+        except Annuler as a:
+            sb_update("file_gestes", f"id=eq.{g['id']}", {"statut": "annule", "erreur": str(a)[:300]})
+            log(f"   annulé : {a}")
         except Blocage as b:
             # Le geste n'est pas perdu : il revient en file après la pause.
             sb_update("file_gestes", f"id=eq.{g['id']}", {"statut": "a_faire", "erreur": str(b)[:300]})
@@ -164,18 +192,29 @@ def un_geste(pw, voir=False):
     return None
 
 
+def charger_executants():
+    """Les systèmes enregistrent leurs exécutants en s'important (décorateur @executant)."""
+    import reseaux  # noqa: F401  V4 : Instagram et TikTok, suivre + DM
+    return reseaux
+
+
 def boucle(minutes=25, voir=False):
     from playwright.sync_api import sync_playwright
+    reseaux = charger_executants()
     fin = time.time() + minutes * 60
     with sync_playwright() as pw:
-        while time.time() < fin:
-            delai = un_geste(pw, voir)
-            if delai is None:
-                return log("rien à faire (file vide, plafonds atteints, hors heures ou en pause)")
-            time.sleep(min(delai, max(0, fin - time.time())))
+        try:
+            while time.time() < fin:
+                delai = un_geste(pw, voir)
+                if delai is None:
+                    return log("rien à faire (file vide, plafonds atteints, hors heures ou en pause)")
+                time.sleep(min(delai, max(0, fin - time.time())))
+        finally:
+            reseaux.fermer()
 
 
 def etat():
+    charger_executants()
     compte = faits_aujourdhui()
     file = {}
     for l in sb_select("file_gestes", "select=plateforme,type&statut=eq.a_faire"):
