@@ -195,6 +195,7 @@ def un_geste(pw, voir=False):
 def charger_executants():
     """Les systèmes enregistrent leurs exécutants en s'important (décorateur @executant)."""
     import reseaux  # noqa: F401  V4 : Instagram et TikTok, suivre + DM
+    import groupes  # noqa: F401  V6 : groupes Facebook, rejoindre (questions par l'IA) + publier
     return reseaux
 
 

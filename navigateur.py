@@ -480,7 +480,9 @@ def publier(voir=False):
     try:
         with sync_playwright() as p:
             # Une seule action par passage, l'ordre varie pour ne pas avoir l'air d'un robot.
-            for f in random.sample([tiktok, groupe], 2) + [rejoindre]:
+            # Adhésions aux groupes : file de gestes depuis le 10 déc. (V6, groupes.py, questions d'admission
+            # répondues par l'IA) ; l'ancienne fonction rejoindre() reste pour « navigateur.py rejoindre » à la main.
+            for f in random.sample([tiktok, groupe], 2):
                 if f(p, voir):
                     break
             else:
