@@ -115,6 +115,7 @@ def fermer_fenetres(page):
 
 
 def handle(url):
+    url = url.split("#")[0]
     m = re.search(r"tiktok\.com/@([\w.]+)", url) or re.search(r"instagram\.com/([\w.]+)/?$", url.split("?")[0])
     return m.group(1) if m else None
 
@@ -125,6 +126,7 @@ def profil_url(plateforme, h):
 
 def aller_au_profil(page, plateforme, cible):
     """La cible peut être un profil ou une publication (radar) : on remonte à l'auteur."""
+    cible = cible.split("#")[0]
     page.goto(cible, wait_until="domcontentloaded")
     attendre(page, 3, 5)
     verifier_page(page, plateforme)
@@ -188,6 +190,7 @@ def ig_composer(page):
 @executant("instagram", "dm")
 def ig_dm(pw, g, voir=False):
     message = propre(g.get("message"))
+    relance_permise(g)
     page = page_de(pw, "instagram", voir)
     aller_au_profil(page, "instagram", g["cible"])
     h = handle(page.url)
@@ -241,6 +244,7 @@ def tt_suivre(pw, g, voir=False):
 @executant("tiktok", "dm")
 def tt_dm(pw, g, voir=False):
     message = propre(g.get("message"))
+    relance_permise(g)
     page = page_de(pw, "tiktok", voir)
     aller_au_profil(page, "tiktok", g["cible"])
     b = page.locator('[data-e2e="message-button"]').first
@@ -267,6 +271,20 @@ def tt_dm(pw, g, voir=False):
 
 
 # ---------------------------------------------------------------- commun
+def relance_permise(g):
+    """Une relance (cible « …#relance ») part seulement si le 1er DM au même compte est parti."""
+    if not g["cible"].endswith("#relance"):
+        return
+    base = urllib.parse.quote(g["cible"][: -len("#relance")], safe="")
+    premier = gestes.sb_select("file_gestes", f"select=statut&plateforme=eq.{g['plateforme']}&type=eq.dm&cible=eq.{base}")
+    statut = premier[0]["statut"] if premier else None
+    if statut == "fait":
+        return
+    if statut in ("a_faire", "en_cours"):
+        raise Reporter(3, "relance : le 1er DM n'est pas encore parti")
+    raise Annuler(f"relance sans 1er DM envoyé ({statut or 'aucun'})")
+
+
 def propre(message):
     """Le 1er message : texte seul. Un lien, un numéro ou un message vide = geste annulé, jamais envoyé."""
     m = (message or "").strip()

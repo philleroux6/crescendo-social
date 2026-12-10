@@ -10,6 +10,27 @@ def test_noms_de_compte():
     assert reseaux.handle("https://www.instagram.com/plomberie_xyz/") == "plomberie_xyz"
 
 
+def test_relance_meme_compte():
+    assert reseaux.handle("https://www.tiktok.com/@abc#relance") == "abc"
+    assert reseaux.handle("https://www.instagram.com/abc/#relance") == "abc"
+
+
+def test_relance_attend_le_premier_dm():
+    from gestes import Reporter
+    vu = {}
+    reseaux.gestes.sb_select = lambda t, q: vu.setdefault("q", q) and [{"statut": vu["statut"]}]
+    g = {"plateforme": "tiktok", "cible": "https://www.tiktok.com/@abc#relance"}
+    reseaux.relance_permise({"plateforme": "tiktok", "cible": "https://www.tiktok.com/@abc"})   # pas une relance
+    for statut, attendu in (("fait", None), ("a_faire", Reporter), ("annule", Annuler)):
+        vu.clear(); vu["statut"] = statut
+        try:
+            reseaux.relance_permise(g)
+            assert attendu is None, statut
+        except (Reporter, Annuler) as e:
+            assert isinstance(e, attendu), statut
+    assert "cible=eq.https%3A%2F%2Fwww.tiktok.com%2F%40abc" in vu["q"] and "relance" not in vu["q"]
+
+
 def test_premier_message_sans_lien():
     assert reseaux.propre("  How do you handle missed calls?  ") == "How do you handle missed calls?"
     for mauvais in ["", None, "See getcrescendo.ca", "https://x.co hi", "call 450 300 5342", "www.site.com"]:
