@@ -26,3 +26,6 @@ jobs:
         run: |
           python3 -m pip install -q curl_cffi
           python3 -u quora.py publier || true
+      - name: V14 réponses publiques approuvées (YouTube ici, groupes Facebook vers la file du Mac)
+        if: always()
+        run: python3 -u reponses.py publier || true

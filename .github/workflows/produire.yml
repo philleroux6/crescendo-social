@@ -74,6 +74,9 @@ jobs:
         run: |
           pip install -q curl_cffi
           python -u quora.py proposer || true
+      - name: V14 réponses publiques proposées (radar + vidéos des concurrents, jamais publiées sans approbation)
+        if: always()
+        run: python -u reponses.py proposer || true
       - name: Radar Quora (questions d'entrepreneurs → pistes Semi-chaud du CRM)
         if: always()
         run: python -u radar_quora.py || true
