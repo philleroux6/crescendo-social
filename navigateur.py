@@ -466,6 +466,9 @@ def publier(voir=False):
                     break
             else:
                 log("rien à faire")
+        # Socle du volume (plan v3) : le reste du passage de 30 min sert aux gestes en file.
+        import gestes
+        gestes.boucle(25, voir)
     finally:
         verrou.unlink(missing_ok=True)
 
