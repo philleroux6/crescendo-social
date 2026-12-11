@@ -10,9 +10,9 @@ Comptes : u/CrescendoCRM (Reddit, Composio), le compte Quora de Crescendo (cooki
 YouTube « Crescendo CRM » (@crescendocrm, Composio), la page Crescendo CRM sur Facebook (Mac).
 Jamais un compte perso (règle de Philippe, 9 déc.).
 
-Règle de Philippe (2 déc.) : RIEN n'est publié sans sa coche. Les réponses arrivent dans la même file
-que Reddit/Quora (crescendo.reddit_commentaires, statut `propose`), visible sur la page d'approbation
-et dans /crm/contenu. Une fois approuvées :
+Décision de Philippe (10 déc. 2026, « je ne veux pas avoir besoin de cocher, publie tout seul ») :
+les réponses V14 entrent directement en statut `approuve` (config reponses.auto, défaut true ; false =
+retour à la coche dans /crm/contenu). Même file que Reddit/Quora (crescendo.reddit_commentaires). Ensuite :
   - reddit  : publiées par reddit.py publier (existant) ;
   - quora   : publiées par quora.py publier (existant) ;
   - youtube : publiées ici (1 par passage, 40 min d'écart, plafond config reponses.youtube_max_jour) ;
@@ -35,10 +35,19 @@ from lib import CONFIG, gemini, sb_insert, sb_select, sb_update
 from publier import outil
 
 C = CONFIG.get("reponses", {})
+AUTO = C.get("auto", True)
+
+
+def statut_initial():
+    if AUTO:
+        return {"statut": "approuve", "approuve_le": dt.datetime.now(dt.timezone.utc).isoformat()}
+    return {"statut": "propose"}
 TABLE = "reddit_commentaires"
 PLATEFORMES = ("reddit", "quora", "youtube", "facebook")
 SOURCE_VERS_PLATEFORME = {"reddit": "reddit", "quora": "quora", "youtube": "youtube", "facebook_groupe": "facebook"}
 MAX_NUIT = C.get("max_nuit", 20)
+# Par nuit et par réseau, calé sur ce que chaque publieur sort en un jour (Quora 3/j, YouTube 8/j, page FB 4/j).
+PAR_RESEAU = {"reddit": 5, "quora": 3, "youtube": 6, "facebook": 4, **C.get("par_reseau", {})}
 CHAINE = C.get("youtube_chaine", "UCysNh2bRxHFRmVJlowulYAA")      # Crescendo CRM : on ne commente pas nos vidéos
 INTERDIT = re.compile(r"crescendo|https?://|www\.|\.(com|ca|io)\b|\bdm me\b|écrivez-moi en privé", re.I)
 
@@ -130,13 +139,15 @@ def depuis_radar(deja, n):
     for p in pistes:
         par_source.setdefault(p["source"], []).append(p)
     pistes = [x for rang in __import__("itertools").zip_longest(*par_source.values()) for x in rang if x]
-    faits = 0
+    faits, par_pf = 0, {}
     for p in pistes:
         if faits >= n:
             break
         if p["url"] in deja:
             continue
         pf = SOURCE_VERS_PLATEFORME[p["source"]]
+        if par_pf.get(pf, 0) >= PAR_RESEAU[pf]:
+            continue
         fid = fil_id(pf, p)
         if not fid:
             continue
@@ -154,8 +165,9 @@ def depuis_radar(deja, n):
         etiquette = {"reddit": (re.search(r"/r/([^/]+)", p["url"]) or [None, "reddit"])[1], "quora": "Radar",
                      "youtube": "Commentaire", "facebook": (p.get("titre") or "Groupe")[:40]}[pf]
         sb_insert(TABLE, [{"plateforme": pf, "subreddit": etiquette, "fil_id": fid, "fil_url": p["url"],
-                           "fil_titre": (p.get("titre") or "")[:300], "texte": t}])
+                           "fil_titre": (p.get("titre") or "")[:300], "texte": t, **statut_initial()}])
         faits += 1
+        par_pf[pf] = par_pf.get(pf, 0) + 1
         print(f"  proposé {pf} (radar {p['score']}) : {(p.get('titre') or p['url'])[:80]}")
     return faits
 
@@ -211,7 +223,7 @@ def depuis_concurrents(deja, n):
         if not t:
             continue
         sb_insert(TABLE, [{"plateforme": "youtube", "subreddit": "Vidéo concurrent", "fil_id": f"video:{vid}|{sn.get('channelId')}",
-                           "fil_url": url, "fil_titre": titre[:300], "texte": t}])
+                           "fil_url": url, "fil_titre": titre[:300], "texte": t, **statut_initial()}])
         faits += 1
         print(f"  proposé youtube (concurrent) : {titre[:80]}")
     return faits
@@ -223,7 +235,7 @@ def proposer(essai=False, n=MAX_NUIT):
         global sb_insert
         sb_insert = lambda table, lignes, upsert=None: print("   [essai]", lignes[0]["texte"][:300])  # noqa: E731
     a = depuis_radar(deja, n)
-    b = depuis_concurrents(deja, min(C.get("concurrents_nuit", 6), n - a))
+    b = depuis_concurrents(deja, min(C.get("concurrents_nuit", 2), n - a))
     if not essai:
         limite = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=C.get("expire_jours", 7))).isoformat()
         sb_update(TABLE, f"plateforme=in.(youtube,facebook)&statut=eq.propose&cree_le=lt.{limite}", {"statut": "expire"})
