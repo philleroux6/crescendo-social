@@ -138,7 +138,9 @@ def publier():
             "url_commentaire": ("https://www.reddit.com" + lien.group(1)) if lien and lien.group(1).startswith("/") else (lien.group(1) if lien else None)})
         print(f"reddit : commentaire publié sur {c['fil_id']}")
     except Exception as e:
-        sb_update("reddit_commentaires", f"id=eq.{c['id']}", {"statut": "echec", "erreur": str(e)[:500]})
+        # Limite passagère (« doing that a lot », quota) : la réponse reste approuvée et repart au prochain passage.
+        passager = re.search(r"rate limit|doing that a lot|take a break|quota|429", str(e), re.I)
+        sb_update("reddit_commentaires", f"id=eq.{c['id']}", {"statut": "approuve" if passager else "echec", "erreur": str(e)[:500]})
         print(f"reddit : échec {str(e)[:200]}")
 
 

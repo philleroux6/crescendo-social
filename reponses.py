@@ -268,8 +268,10 @@ def publier_youtube():
         sb_update(TABLE, f"id=eq.{c['id']}", {"statut": "publie", "publie_le": maintenant.isoformat(), "url_commentaire": url})
         print("youtube : publié", url)
     except Exception as e:
-        sb_update(TABLE, f"id=eq.{c['id']}", {"statut": "echec", "erreur": str(e)[:500]})
-        print("youtube : échec", str(e)[:300])
+        # Quota du jour épuisé ou limite passagère : reste approuvée, repart au prochain passage.
+        passager = re.search(r"quota|rate ?limit|429|backendError", str(e), re.I)
+        sb_update(TABLE, f"id=eq.{c['id']}", {"statut": "approuve" if passager else "echec", "erreur": str(e)[:500]})
+        print("youtube :", "en attente (quota)" if passager else "échec", str(e)[:200])
 
 
 def publier_facebook():
