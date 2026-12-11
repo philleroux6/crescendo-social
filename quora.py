@@ -23,7 +23,7 @@ import random
 import re
 import sys
 
-from lib import CONFIG, courriel_philippe, gemini, sb_insert, sb_select, sb_update
+from lib import CONFIG, gemini, sb_insert, sb_select, sb_update
 
 Q = CONFIG.get("quora", {})
 TABLE = "reddit_commentaires"          # file commune Reddit + Quora (colonne plateforme)
@@ -93,15 +93,9 @@ def trouver_hash(s, html, nom):
 
 
 def alerte_session(raison):
-    print(f"quora : session invalide ({raison})")
-    try:
-        courriel_philippe("🔑 Quora : recolle le cookie de connexion",
-                          "Le robot Quora n'est plus connecté au compte Crescendo "
-                          f"({raison}).\n\nOuvre quora.com connecté au compte Crescendo, puis dis à Claude "
-                          "« recolle le cookie Quora » : il met à jour le secret QUORA_COOKIES.\n"
-                          "Rien n'est perdu : les réponses approuvées attendent.")
-    except Exception as e:
-        print(f"  courriel non envoyé : {str(e)[:120]}")
+    # 11 déc. 2026, Philippe : « arrête de me demander ma clé Quora ». Plus aucun
+    # courriel : si la session tombe, Quora est simplement sauté en silence.
+    print(f"quora : session invalide ({raison}), Quora sauté (aucune alerte, voulu)")
 
 
 # ---------- trouver des questions (gratuit : questions de départ + « questions liées ») ----------
