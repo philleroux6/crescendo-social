@@ -240,7 +240,9 @@ def proposer():
         if not r.get("repondre") or len(texte) < 120 or re.search(r"crescendo|https?://|www\.|\bcrm\b", texte, re.I):
             continue
         sb_insert(TABLE, [{"plateforme": "quora", "subreddit": (r.get("sujet") or "Quora")[:40], "fil_id": qid,
-                           "fil_titre": titre, "fil_url": url, "texte": texte}])
+                           "fil_titre": titre, "fil_url": url, "texte": texte,
+                           **({"statut": "approuve", "approuve_le": dt.datetime.now(dt.timezone.utc).isoformat()}
+                              if Q.get("auto", True) else {})}])   # Philippe, 10 déc. : « tout tout seul »
         gardes += 1
         print(f"  proposé Quora : {titre[:80]}")
     sb_update(TABLE, f"{FILTRE}&statut=eq.propose&cree_le=lt.{(dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=5)).isoformat()}",

@@ -73,6 +73,13 @@ def gouts():
     return "\n\n".join(b)
 
 
+def auto():
+    """Philippe (10 déc. 2026) : « tout tout seul » : publié sans coche (config reddit.auto, défaut true)."""
+    if R.get("auto", True):
+        return {"statut": "approuve", "approuve_le": dt.datetime.now(dt.timezone.utc).isoformat()}
+    return {}
+
+
 def proposer():
     deja = {r["fil_id"] for r in sb_select("reddit_commentaires", "plateforme=eq.reddit&select=fil_id&order=cree_le.desc&limit=500") or []}
     maintenant = dt.datetime.now(dt.timezone.utc).timestamp()
@@ -111,7 +118,7 @@ def proposer():
             continue
         sb_insert("reddit_commentaires", [{"subreddit": sub, "fil_id": d["id"], "fil_titre": d.get("title"),
                                            "fil_url": "https://www.reddit.com" + d.get("permalink", f"/comments/{d['id']}"),
-                                           "texte": texte}])
+                                           "texte": texte, **auto()}])
         gardes += 1
         par_sub[sub] = par_sub.get(sub, 0) + 1
         print(f"  proposé r/{sub} : {d.get('title', '')[:70]}")
