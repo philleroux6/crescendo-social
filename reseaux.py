@@ -520,6 +520,10 @@ def trouver(essai=False, voir=False):
             trouver_messenger(pw, essai, voir)
             import emploi   # V12 : groupes Facebook d'emploi/vente, 1 recherche par jour
             emploi.trouver_groupes(pw, essai, voir)
+            try:
+                emploi.lire_groupes(pw, essai, voir)   # 11 déc. : intéressés des groupes d'emploi → pipeline de recrutement
+            except Exception as e:
+                log(f"emploi : lecture des groupes en échec ({str(e)[:160]})")
         finally:
             fermer()
 
