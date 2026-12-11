@@ -3,7 +3,7 @@
 Philippe : pas de vendeurs un à un ; des chefs d'équipe / propriétaires d'agences de vente, payés 900 $ CA par
 client activé, à qui Crescendo fournit les prospects. Le système complet, sans geste de Philippe :
 
-1. trouver_groupes() — 1 fois par semaine (appelé par reseaux.trouver, passage quotidien du navigateur) : recherche
+1. trouver_groupes() — 1 fois par JOUR (25 groupes neufs max) (appelé par reseaux.trouver, passage quotidien du navigateur) : recherche
    de groupes Facebook (RECHERCHES) depuis la page Crescendo CRM ; chaque groupe neuf entre dans
    crescendo.radar_groupes avec le statut « emploi » (le radar de prospects ne les lit pas).
 2. volume-remplir (nuit) met les groupes « emploi » en file facebook/rejoindre_groupe (questions d'admission
@@ -26,9 +26,14 @@ RECHERCHES = [
     "commission only sales jobs", "remote sales jobs", "sales team leaders", "B2B sales jobs remote",
     "SaaS sales jobs", "outsourced sales agency", "call center owners", "BPO owners", "sales managers network",
     "remote appointment setter jobs", "cold calling jobs remote", "sales recruiters",
+    "sales jobs Canada", "sales jobs USA", "sales jobs UK", "sales jobs Philippines", "work from home sales",
+    "commission sales reps", "independent sales reps", "1099 sales reps", "telemarketing agency",
+    "lead generation agency owners", "setter closer community", "remote sales careers", "sales hustlers",
+    "emplois vente Québec", "vendeurs à commission", "représentants des ventes", "centre d'appels Montréal",
 ]
-PAR_SEMAINE = 40          # groupes neufs gardés par semaine au plus
-PAR_RECHERCHE = 6         # recherches faites par passage (rotation par semaine)
+# 10 déc. 2026 (Philippe : « énorme volume de groupes chaque jour ») : recherche QUOTIDIENNE, plus hebdo.
+PAR_SEMAINE = 25          # groupes neufs gardés par JOUR au plus (nom gardé pour compatibilité)
+PAR_RECHERCHE = 6         # recherches faites par passage (rotation par jour)
 EXCLUS = ("joins", "feed", "discover", "create", "notifications", "search")
 
 
@@ -45,8 +50,8 @@ def _marque():
 
 
 def semaine():
-    a, s, _ = dt.date.today().isocalendar()
-    return f"{a}-{s:02d}"
+    """Marque de passage : le JOUR depuis le 10 déc. 2026 (une recherche par jour)."""
+    return dt.date.today().isoformat()
 
 
 def ids_de(page):
@@ -79,12 +84,12 @@ def trouver_groupes(pw, essai=False, voir=False, forcer=False):
     from reseaux import attendre, contexte, page_de
     marque = _marque()
     if not forcer and marque.exists() and marque.read_text().strip() == semaine():
-        return log("emploi : groupes déjà cherchés cette semaine")
+        return log("emploi : groupes déjà cherchés aujourd'hui")
     if not any(c["name"] == "c_user" for c in contexte(pw, "facebook", voir).cookies("https://www.facebook.com")):
         return log("facebook : PAS connecté (python3 navigateur.py connexion facebook)")
     page = page_de(pw, "facebook", voir)
     deja = connus()
-    debut = (dt.date.today().isocalendar()[1] * PAR_RECHERCHE) % len(RECHERCHES)
+    debut = (dt.date.today().toordinal() * PAR_RECHERCHE) % len(RECHERCHES)
     requetes = (RECHERCHES[debut:] + RECHERCHES[:debut])[:PAR_RECHERCHE]
     neufs = {}
     try:
