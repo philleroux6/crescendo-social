@@ -48,10 +48,10 @@
       "note": "Retiré par Philippe le 10 déc. 2026 (« pas pinterest ni x ni threads ») : ne pas reconnecter."
     },
     "gbp": {
-      "actif": false,
+      "actif": true,
       "max_jour": 1,
-      "location_name": "",
-      "note": "V21 (10 déc. 2026) : remis en marche, 1 carrousel/jour. actif=true dès que la connexion Composio google_business_profile est active et location_name rempli."
+      "location_name": "accounts/112359291135420780613/locations/2700953972725445943",
+      "note": "V21 (11 déc. 2026) : connecté dans Composio (google_business_profile), fiche « Crescendo CRM ». 1 carrousel/jour, toujours après la coche de Philippe."
     },
     "linkedin": {
       "actif": false,
