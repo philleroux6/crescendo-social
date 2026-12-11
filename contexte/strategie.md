@@ -61,3 +61,16 @@ How we adapt it (faceless, no crew of our own):
   rest BOTTOM (one concrete thing a system/CRM does). Go from general to specific.
 - FORMAT TO COPY: @pro.glitch (cream background, "NUMBER 1 / 5", big title with an orange key word, Gus the mascot
   pointing at the content, a dark punchline chip, one recurring example person, a question at the end).
+
+## Owner rules added 2026-12-10: same direction as the outreach (override anything above)
+All channels (texts, cold emails, videos, calls, ads, content) tell ONE story: "every call and every request
+gets an answer, even mid-job". The outreach opens on one true thing we saw on the owner's own website; the
+content does the same thing in public, anonymously.
+- About 1 post in 4 is a "website teardown": "I looked at a plumber's website in Vancouver. Here's what loses calls."
+  Use ONLY these findings (they are the ones our outreach uses): a site that promises 24/7 emergency service
+  (who picks up at 2 a.m.?), no way to request a quote online (only a phone number), quote requests that go
+  through a contact form and wait until evening, a phone number you can't tap on a phone, no customer reviews
+  shown, a footer that still says (c) 2019. Each teardown = the finding, why it loses calls, the simple fix.
+- NEVER name or show a real business, never a real logo or screenshot of someone's site. Generic trade + city only.
+- No numbers about how many sites have each problem (regles.py rejects statistics): describe one site.
+- Ads (when they run) use the same hooks: "Your website promises 24/7. Who picks up at 2 a.m.?"
