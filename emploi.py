@@ -35,6 +35,23 @@ RECHERCHES = [
 PAR_SEMAINE = 25          # groupes neufs gardés par JOUR au plus (nom gardé pour compatibilité)
 PAR_RECHERCHE = 6         # recherches faites par passage (rotation par jour)
 EXCLUS = ("joins", "feed", "discover", "create", "notifications", "search")
+PAR_REQUETE = 6           # une seule recherche ne remplit jamais le jour à elle seule
+
+# Filtre de qualité (10 déc. 2026 : la 1re recherche quotidienne a ramené des groupes de ventes-débarras
+# et une douzaine de « Sales team » internes). Le nom doit parler d'emploi / de vente comme métier.
+BONS = re.compile(r"\b(closers?|setters?|appointment|recruit\w*|jobs?|hiring|careers?|emplois?|carri[eè]res?|remote|"
+                  r"work from home|commission\w*|bpo|call cent\w*|centre d.appels?|telemarket\w*|lead gen\w*|"
+                  r"sales (reps?|agents?|managers?|leaders?|professionals?|people|careers?|jobs?|agency|agencies|network|"
+                  r"hustlers?|training|community|mastermind)|repr[ée]sentants?|vendeurs?|sdr|bdr|b2b|saas|high ticket|"
+                  r"freelanc\w*|independent|1099|outsourc\w*|agency owners?)\b", re.I)
+MAUVAIS = re.compile(r"garage|vendre|vends|vente de (tout|garage)|troc|donner|gratuit|costco|buy|sell(ing)?\b|swap|"
+                     r"marketplace|yard|deals?|savings|coupons?|bargain|thrift|achat|kijiji|immobili|real estate|"
+                     r"crypto|forex|mlm|network marketing|cash jobs|construction|charpent|menuis", re.I)
+
+
+def bon_groupe(nom):
+    nom = (nom or "").strip()
+    return bool(nom) and bool(BONS.search(nom)) and not MAUVAIS.search(nom)
 
 
 @executant("facebook", "publier_emploi")
@@ -103,8 +120,12 @@ def trouver_groupes(pw, essai=False, voir=False, forcer=False):
                 page.mouse.wheel(0, 3000)
                 attendre(page, 1.2, 2.2)
             trouves = ids_de(page)
+            pris = 0
             for gid, nom in trouves.items():
+                if pris >= PAR_REQUETE or not bon_groupe(nom):
+                    continue
                 if gid not in deja and gid not in neufs and len(neufs) < PAR_SEMAINE:
+                    pris += 1
                     neufs[gid] = {"cle": gid, "url": f"https://www.facebook.com/groups/{gid}", "nom": nom or None,
                                   "marche": "monde", "metier": "recrutement", "statut": "emploi", "pertinence": 75,
                                   "trouve_par": f"V12 : {q}", "trouve_le": dt.datetime.now(dt.timezone.utc).isoformat()}
