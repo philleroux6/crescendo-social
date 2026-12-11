@@ -13,12 +13,12 @@
   "plateformes": {
     "instagram": {
       "actif": true,
-      "max_jour": 10,
+      "max_jour": 8,
       "ig_user_id": ""
     },
     "facebook": {
       "actif": true,
-      "max_jour": 11,
+      "max_jour": 8,
       "page_id": "1396259876913597"
     },
     "tiktok": {
@@ -29,29 +29,29 @@
     },
     "youtube": {
       "actif": true,
-      "max_jour": 6
+      "max_jour": 5
     },
     "x": {
       "actif": false,
       "max_jour": 10,
-      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
+      "note": "Retiré par Philippe le 10 déc. 2026 (« pas pinterest ni x ni threads ») : ne pas reconnecter."
     },
     "threads": {
       "actif": false,
       "max_jour": 10,
-      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
+      "note": "Retiré par Philippe le 10 déc. 2026 (« pas pinterest ni x ni threads ») : ne pas reconnecter."
     },
     "pinterest": {
       "actif": false,
       "max_jour": 4,
       "board_id": "",
-      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
+      "note": "Retiré par Philippe le 10 déc. 2026 (« pas pinterest ni x ni threads ») : ne pas reconnecter."
     },
     "gbp": {
       "actif": false,
       "max_jour": 1,
       "location_name": "",
-      "note": "En pause le 1er déc. 2026 (Phil : « supprime avant que tout soit prêt ») : remettre actif=true une fois le compte connecté dans Composio."
+      "note": "V21 (10 déc. 2026) : remis en marche, 1 carrousel/jour. actif=true dès que la connexion Composio google_business_profile est active et location_name rempli."
     },
     "linkedin": {
       "actif": false,
@@ -107,9 +107,6 @@
     "carrousel": [
       "instagram",
       "facebook",
-      "x",
-      "threads",
-      "pinterest",
       "gbp",
       "linkedin",
       "reddit"
@@ -119,8 +116,6 @@
       "facebook",
       "tiktok",
       "youtube",
-      "x",
-      "threads",
       "reddit"
     ],
     "longue": [
@@ -246,5 +241,7 @@
       "entrepreneurs en entretien ménager",
       "propriétaires entreprise rénovation"
     ]
-  }
+  },
+  "publications_visees_jour": 25,
+  "note_publications": "V21 (10 déc. 2026) : 25/jour = IG 8 + FB 8 + YouTube 5 + TikTok 3 + fiche Google 1, toujours après la coche de Philippe (posts du studio). Replanification à 60 min (crescendo-site approbation-calc.ts)."
 }
