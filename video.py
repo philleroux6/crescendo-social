@@ -22,7 +22,7 @@ import subprocess
 import wave
 from pathlib import Path
 
-from lib import CONFIG, ICI, gemini_voix, sb_select, sb_televerser, sb_update
+from lib import CONFIG, ICI, gemini_voix, sb_select, sb_televerser, sb_update, vers_github
 from rendre import planifier
 import broll
 import voix
@@ -202,18 +202,6 @@ def remotion(*args):
     subprocess.run(["npx", "remotion", *args], cwd=VIDEO, check=True)
 
 
-def vers_github(fichier):
-    """Fichier attaché à la release du mois (dépôt public) → URL de téléchargement directe."""
-    depot = os.environ.get("GITHUB_REPOSITORY")
-    if not (depot and os.environ.get("GH_TOKEN")):
-        return None
-    tag = f"medias-{dt.date.today():%Y-%m}"
-    if subprocess.run(["gh", "release", "view", tag, "-R", depot], capture_output=True).returncode:
-        subprocess.run(["gh", "release", "create", tag, "-R", depot, "--title", f"Médias {tag[7:]}",
-                        "--notes", "Vidéos publiées par le studio (hébergement gratuit)."], check=True)
-    subprocess.run(["gh", "release", "upload", tag, str(fichier), "-R", depot, "--clobber"], check=True)
-    return f"https://github.com/{depot}/releases/download/{tag}/{Path(fichier).name}"
-
 
 def contenu_short(p, look):
     """Scènes d'un short → contenu d'habillage (2 déc. 2026 : Philippe ne veut plus le même gabarit
@@ -321,8 +309,9 @@ def rendre_short_habille(p, look, a, avec_voix=False):
     if a.local:
         print(f"  → {mp4} ({look})"); return None, None
     base = f"{dt.date.today():%Y/%m}/{p['id']}"
+    pid = p["id"]
     return (vers_github(mp4) or sb_televerser(f"{base}/video.mp4", mp4, "video/mp4"),
-            sb_televerser(f"{base}/miniature.jpg", jpg, "image/jpeg"), base)
+            vers_github(jpg, f"{pid}-miniature.jpg") or sb_televerser(f"{base}/miniature.jpg", jpg, "image/jpeg"), base)
 
 
 def main():
@@ -387,7 +376,7 @@ def main():
             print(f"  → {mp4}"); continue
         base = f"{dt.date.today():%Y/%m}/{p['id']}"
         video = vers_github(mp4) or sb_televerser(f"{base}/video.mp4", mp4, "video/mp4")
-        miniature = sb_televerser(f"{base}/miniature.jpg", jpg, "image/jpeg")
+        miniature = vers_github(jpg, f"{p['id']}-miniature.jpg") or sb_televerser(f"{base}/miniature.jpg", jpg, "image/jpeg")
         sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "a_approuver", "medias": {
             "video": video, "vertical": [miniature], "carre": [miniature], "voix": CONFIG.get("voix_off", False), "chemin": base}})
         prets[p["type"]].append(p["id"])

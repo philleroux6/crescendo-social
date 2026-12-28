@@ -77,6 +77,27 @@ def sb_supprimer(chemins):
              {"apikey": cle, "Authorization": f"Bearer {cle}", "Content-Type": "application/json"}, "DELETE")
 
 
+def vers_github(fichier, nom=None):
+    """Fichier attaché à la release du mois (dépôt public) → URL directe. None si GH_TOKEN absent."""
+    import datetime as dt
+    import shutil
+    import subprocess
+    depot = os.environ.get("GITHUB_REPOSITORY")
+    if not (depot and os.environ.get("GH_TOKEN")):
+        return None
+    tag = f"medias-{dt.date.today():%Y-%m}"
+    if subprocess.run(["gh", "release", "view", tag, "-R", depot], capture_output=True).returncode:
+        subprocess.run(["gh", "release", "create", tag, "-R", depot, "--title", f"Médias {tag[7:]}",
+                        "--notes", "Médias publiés par le studio (hébergement gratuit)."], check=True)
+    cible = Path(fichier)
+    if nom and cible.name != nom:
+        dest = cible.parent / nom
+        shutil.copy2(str(cible), str(dest))
+        cible = dest
+    subprocess.run(["gh", "release", "upload", tag, str(cible), "-R", depot, "--clobber"], check=True)
+    return f"https://github.com/{depot}/releases/download/{tag}/{cible.name}"
+
+
 # ---------- Gemini (niveau gratuit : jamais de facturation) ----------
 
 def gemini(prompt, schema=None, modeles=None, temperature=0.9):

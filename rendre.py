@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw, ImageFont
 
-from lib import CONFIG, ICI, gemini_voix, sb_insert, sb_select, sb_televerser, sb_update
+from lib import CONFIG, ICI, gemini_voix, sb_insert, sb_select, sb_televerser, sb_update, vers_github
 
 ENCRE, ENCRE2, BLEU, BLEU_FONCE = (14, 17, 22), (28, 33, 43), (14, 165, 233), (3, 105, 161)
 PAPIER, ARDOISE, GRIS, SABLE = (250, 250, 248), (65, 71, 84), (167, 173, 184), (238, 247, 253)
@@ -296,10 +296,13 @@ def main():
                 sb_update("social_posts", f"id=eq.{p['id']}", {"statut": "rejete", "raison_rejet": f"rendu : {e}"[:500]})
                 continue
             base = f"{dt.date.today():%Y/%m}/{p['id']}"
+            pid = p["id"]
+            def _gh_ou_sb(f, nom, mime):
+                return vers_github(f, nom) or sb_televerser(f"{base}/{f.name}", f, mime)
             medias = {
-                "carre": [sb_televerser(f"{base}/{f.name}", f, "image/jpeg") for f in carres],
-                "vertical": [sb_televerser(f"{base}/{f.name}", f, "image/jpeg") for f in verticales],
-                "video": sb_televerser(f"{base}/video.mp4", mp4, "video/mp4"),
+                "carre": [_gh_ou_sb(f, f"{pid}-{f.name}", "image/jpeg") for f in carres],
+                "vertical": [_gh_ou_sb(f, f"{pid}-{f.name}", "image/jpeg") for f in verticales],
+                "video": _gh_ou_sb(mp4, f"{pid}-video.mp4", "video/mp4"),
                 "voix": voix_ok, "chemin": base,
             }
         sb_update("social_posts", f"id=eq.{p['id']}", {"medias": medias, "statut": "a_approuver"})
